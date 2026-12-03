@@ -34,6 +34,7 @@ It prints what it found (joints, feet, standing height) and writes
 `robots/<name>/robot.json`. **No code to edit.** If something is wrong, see [Fixing an import](#fixing-an-import).
 
 No robot yet? Use the example: `--robot examples/simple_biped.urdf`.
+Zeus (8-DoF biped) is included: `--robot examples/zeus_description/urdf/zeus.urdf`.
 
 ## 3. Look at it (needs a screen)
 
