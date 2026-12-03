@@ -15,7 +15,7 @@ Zeus is the reference robot, not a universal specification. Every robot can have
 
 Keep these outside RunPod (private GitHub or team Drive):
 
-- Repository: `https://github.com/Maverick280306/zeus-pure-rl.git`.
+- Repository: `https://github.com/praptisanghi/runpod_version_zeus.git`.
 - `NEXUS_RESULTS.zip` from the successful session. It should contain `trainer/zeus_native.py`, `zeus_native_cfg.py`, `zeus_walk.py`, `zeus_walk_cfg.py`, `trainer/__init__.py`, `zeus_training.usda`, `isaaclab_commit.txt`, `requirements_working.txt` and logs. Check the archive before starting; if V2 files are absent, recover them from the successful Pod or the team backup. Do not assume the old GitHub repository contains them.
 - This README, original robot submissions, all meshes and robot-specific configuration files.
 
@@ -83,7 +83,7 @@ In the KasmVNC desktop terminal run `echo "$DISPLAY"`. Open the bundled Isaac Si
 ```bash
 cd /root
 if [ ! -d zeus-pure-rl/.git ]; then
-  git clone https://github.com/Maverick280306/zeus-pure-rl.git
+  git clone https://github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl
 fi
 cd /root/zeus-pure-rl
 git rev-parse HEAD

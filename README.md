@@ -111,7 +111,7 @@ TensorBoard: SSH in and run `tensorboard --logdir /workspace/runs --host 0.0.0.0
 2. In the pod terminal:
    ```bash
    cd /workspace
-   git clone https://github.com/Maverick280306/zeus-pure-rl.git   # private repo: use a token, see below
+   git clone https://github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl   # private repo: use a token, see below
    cd zeus-pure-rl && bash scripts/setup_vm.sh
    python tools/bench_ppo.py --envs 32                             # optional: is the GPU worth it here?
    RUN=first STEPS=50000000 nohup bash scripts/train_cloud.sh > /workspace/first.log 2>&1 &
@@ -119,7 +119,7 @@ TensorBoard: SSH in and run `tensorboard --logdir /workspace/runs --host 0.0.0.0
    Runs land in `/workspace/runs` (the persistent volume). Stopped or preempted pod: start it
    again and re-run the last command, it resumes.
 
-Private repo access: `git clone https://<GITHUB_TOKEN>@github.com/Maverick280306/zeus-pure-rl.git`
+Private repo access: `git clone https://<GITHUB_TOKEN>@github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl`
 with a fine-grained read-only token, or add the pod's SSH key as a deploy key.
 
 ## 4. Google Cloud
@@ -130,7 +130,7 @@ PROJECT=my-project MODE=cpu MACHINE=c3-standard-44 bash scripts/gcp_create_vm.sh
 SPOT=1 PROJECT=my-project bash scripts/gcp_create_vm.sh                             # preemptible, much cheaper
 gcloud compute ssh zeus-pure-rl --project my-project --zone us-central1-a
 # on the VM:
-git clone https://github.com/Maverick280306/zeus-pure-rl.git && cd zeus-pure-rl
+git clone https://github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl && cd zeus-pure-rl
 VENV=1 bash scripts/setup_vm.sh
 RUN=first STEPS=50000000 nohup bash scripts/train_cloud.sh > train.log 2>&1 &
 ```

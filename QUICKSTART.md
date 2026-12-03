@@ -13,14 +13,14 @@ import → look → train → evaluate → download.
 **On RunPod or any Linux machine:**
 
 ```bash
-git clone https://github.com/Maverick280306/zeus-pure-rl.git
+git clone https://github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl
 cd zeus-pure-rl
 ./setup.sh                 # installs packages and runs a self-test
 nvidia-smi                 # optional: is a GPU there?
 ```
 
 Private repo? Clone with a read-only GitHub token:
-`git clone https://<TOKEN>@github.com/Maverick280306/zeus-pure-rl.git`
+`git clone https://<TOKEN>@github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl`
 
 ## 2. Import your robot
 
@@ -96,7 +96,7 @@ To view the results on your PC: unzip into `robots/` and run `python run.py --ro
 
 ```bash
 cd /workspace
-git clone https://github.com/Maverick280306/zeus-pure-rl.git
+git clone https://github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl
 cd zeus-pure-rl && ./setup.sh
 ```
 
