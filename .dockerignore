@@ -1,5 +1,10 @@
 .git
+.github
+.claude
+.venv
 runs
 __pycache__
 *.pyc
-.venv
+*.log
+*.zip
+*.pkl

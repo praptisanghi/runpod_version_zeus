@@ -67,9 +67,47 @@ sending SIGTERM mid-run and re-launching.)
 
 ## 3. RunPod
 
-1. **Pick hardware by vCPUs.** Deploy a Pod from the *RunPod PyTorch* template with a network
-   volume mounted at `/workspace`. Choose a GPU for the update, but check the vCPU count of the
-   instance, since that sets the simulator speed.
+**Pick hardware by vCPUs.** The simulator runs on the CPU, so the vCPU count sets throughput;
+the GPU only runs the PPO update. Always attach a **network volume (or pod volume) at
+`/workspace`**: the container disk is wiped on terminate/migration.
+
+### 3a. Custom template (recommended: unattended, resumable)
+
+1. Image: pushing to `main` runs [.github/workflows/docker.yml](.github/workflows/docker.yml),
+   which publishes `ghcr.io/<owner>/zeus-pure-rl:latest` (and `:sha-xxxxxxx`). The repo is
+   private, so either make the package public or add a credential in RunPod → *Settings →
+   Container Registry Auth* (GitHub username + classic PAT with `read:packages`).
+2. RunPod → *Templates → New Template*:
+
+   | Field | Value |
+   |---|---|
+   | Container image | `ghcr.io/<owner>/zeus-pure-rl:latest` (pin a `:sha-…` tag for reproducibility) |
+   | Container start command | *(empty: the image runs `scripts/runpod_start.sh`)* |
+   | Container disk | 20 GB |
+   | Volume mount path | `/workspace` |
+   | Expose TCP ports | `22` (SSH) |
+   | Expose HTTP ports | `6006` (optional, TensorBoard) |
+   | Env vars | `RUN=first`, `STEPS=50000000`, optionally `ENVS`, `DEVICE`, `ROLLOUT`, `BATCH`, `TRAIN_ARGS`, `ON_EXIT`, `MODE` |
+
+3. Deploy a pod from it. Output, including `train.log`, goes to `/workspace/runs/$RUN/`.
+
+What [scripts/runpod_start.sh](scripts/runpod_start.sh) does: starts `sshd` with the key that
+RunPod injects as `PUBLIC_KEY`, warns if `/workspace` is not a mounted volume, trains (auto-resume),
+and forwards SIGTERM from *Stop* or spot reclaim so the trainer saves a checkpoint. Then, according to `ON_EXIT`:
+
+| `ON_EXIT` | After training finishes |
+|---|---|
+| `sleep` (default) | pod stays up so you can SSH/download; **you still pay until you stop it** |
+| `stop` | `runpodctl stop pod $RUNPOD_POD_ID`: GPU billing ends, volume kept (only on success) |
+| `exit` | container exits (RunPod will restart it; the trainer sees the run is done and exits again) |
+
+`MODE=idle` skips training and only keeps the pod up with SSH, for interactive work.
+To resume after a stop or spot reclaim, start the pod again; it continues from the newest checkpoint.
+TensorBoard: SSH in and run `tensorboard --logdir /workspace/runs --host 0.0.0.0 --port 6006`, then open the pod's port-6006 HTTP link.
+
+### 3b. Manual, on the stock RunPod PyTorch template
+
+1. Deploy a Pod from the *RunPod PyTorch* template with a volume at `/workspace`.
 2. In the pod terminal:
    ```bash
    cd /workspace
@@ -80,9 +118,6 @@ sending SIGTERM mid-run and re-launching.)
    ```
    Runs land in `/workspace/runs` (the persistent volume). Stopped or preempted pod: start it
    again and re-run the last command, it resumes.
-3. **Alternative, Docker template:** build and push the image (below), then create a pod
-   template with that image; set env vars `RUN`, `STEPS` (and optionally `ENVS`, `DEVICE`);
-   leave the start command empty. The image's default command runs `scripts/train_cloud.sh`.
 
 Private repo access: `git clone https://<GITHUB_TOKEN>@github.com/Maverick280306/zeus-pure-rl.git`
 with a fine-grained read-only token, or add the pod's SSH key as a deploy key.
@@ -108,13 +143,17 @@ If a Spot VM is reclaimed, `gcloud compute instances start`, ssh in, and run the
 
 ```bash
 docker build -t zeus-pure-rl .
-docker run --rm --gpus all -v $PWD/runs:/workspace/runs -e RUN=first -e STEPS=50000000 zeus-pure-rl
+docker run --rm --gpus all --shm-size=8g -v $PWD/runs:/workspace/runs \
+  -e RUN=first -e STEPS=50000000 -e ON_EXIT=exit zeus-pure-rl
 docker push <registry>/zeus-pure-rl          # to use it as a RunPod template or on GKE / Cloud Run jobs
 ```
 
 The code is in `/opt/zeus-pure-rl` (a volume mounted at `/workspace`, as RunPod does, would hide
-it); runs are written to `/workspace/runs`. Python is PID 1, so `docker stop` triggers a
-checkpoint.
+it); runs are written to `/workspace/runs`. `tini` is PID 1 and the entrypoint forwards SIGTERM
+to the trainer, so `docker stop` triggers a checkpoint. The image build runs
+`tests/golden.py check`, so a broken env fails the build instead of the pod. The default base is
+the CUDA 12.8 PyTorch image (needed for RTX 5090/B200; host driver ≥ 570). For older hosts, use
+`--build-arg BASE_IMAGE=pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime`.
 
 > **Not tested on cloud.** Everything in sections 3–5 was written to be correct but could not be
 > run where this was developed: no GPU, no `gcloud`, and no Docker daemon access. What *was*
@@ -177,8 +216,8 @@ model/zeus_fast.xml      self-contained robot model (hull collision, inline vert
 train.py  eval.py        training (device/worker auto, resume, SIGTERM-safe) and evaluation
 tools/                   bench_env.py, bench_ppo.py, make_fast_model.py
 tests/                   golden.py + golden_pure.npz (reference trajectory), test_env.py
-scripts/                 setup_vm.sh, train_cloud.sh, gcp_create_vm.sh
-Dockerfile  requirements.txt  requirements-dev.txt
+scripts/                 setup_vm.sh, train_cloud.sh, runpod_start.sh (container entrypoint), gcp_create_vm.sh
+Dockerfile  requirements.txt  requirements-dev.txt  .github/workflows/docker.yml (image -> GHCR)
 ```
 
 `model/zeus_fast.xml` is generated from the full-mesh CAD model, which is not in this repo:

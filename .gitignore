@@ -6,3 +6,7 @@ runs/
 *.zip
 *.pkl
 !tests/*.npz
+# run.py outputs
+robots/
+results/
+experiments/*/runs/

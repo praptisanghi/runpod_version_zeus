@@ -6,3 +6,9 @@ numpy>=1.26
 stable-baselines3>=2.3,<3
 tensorboard
 psutil
+# walker/ (run.py): videos, plots, non-STL/OBJ meshes
+imageio
+imageio-ffmpeg
+matplotlib
+trimesh
+pycollada

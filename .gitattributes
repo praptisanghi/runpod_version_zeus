@@ -1,0 +1,9 @@
+# Files executed inside Linux containers (RunPod / GCP) must keep LF endings even when the
+# repo is checked out on Windows with core.autocrlf=true; CRLF breaks bash ("$'\r': command not found").
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.py text eol=lf
+*.xml text eol=lf
+*.npz binary
+*.pyc binary

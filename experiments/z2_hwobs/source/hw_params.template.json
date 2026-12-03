@@ -1,0 +1,22 @@
+{
+ "status": "TEMPLATE - every value null = the model's own. Fill only with bench measurements; see hw_params.py.",
+ "source": {
+  "friction_nm": null,
+  "efficiency": null,
+  "spring_k_nm_per_rad": null,
+  "torque_limit_nm": null
+ },
+ "friction_nm": {"hip_pitch": null, "hip_roll": null, "knee_pitch": null, "ankle_pitch": null},
+ "friction_dr": null,
+ "efficiency": {"hip_pitch": null, "hip_roll": null, "knee_pitch": null, "ankle_pitch": null},
+ "spring_k_nm_per_rad": null,
+ "spring_k_predeflect": false,
+ "torque_limit_nm": {"hip_pitch": null, "hip_roll": null, "knee_pitch": null, "ankle_pitch": null},
+ "model_values_today": {
+  "friction_nm": "0.05 every joint",
+  "efficiency": "1.0 every joint",
+  "spring_k_nm_per_rad": 3437.75,
+  "torque_limit_nm": {"hip_pitch": 188.0, "hip_roll": 43.68, "knee_pitch": 188.0, "ankle_pitch": 25.2},
+  "robot_today": "hip pitch breakaway > 12 Nm; drives 178 Nm; gearbox rated 61 Nm; spring stiffness unmeasured"
+ }
+}

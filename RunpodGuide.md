@@ -74,6 +74,8 @@ command -v uv
 ls /opt/conda/envs/ 2>/dev/null
 ```
 
+After cloning the repository (section 2), the same checks plus repo-layout and persistent-volume checks run in one step: `bash /root/zeus-pure-rl/zeus_team_pipeline_v1/zeus_team_pipeline/tools/pod_preflight.sh` (it exits non-zero if a hard requirement is missing).
+
 In the KasmVNC desktop terminal run `echo "$DISPLAY"`. Open the bundled Isaac Sim once and verify that a cube renders. Close it before launching a separate Kit training application. Do not install new GPU drivers inside the Pod.
 
 ## 2. Pull the repository and restore today's trainer
@@ -429,6 +431,8 @@ uv run --no-sync --extra isaacsim isaaclab train --rl_library rsl_rl \
 No `--viz kit` means headless for this release. 512 and 2000 are suggested starting values, not convergence guarantees. For visible training add `--viz kit` and use 16–64 environments. Monitor reward, episode length, tracking error, fall rate, torque and actual gait. Save intermediate checkpoints. New policies must be trained from scratch unless a compatible observation/action contract and explicit transfer plan exist.
 
 ## 9. MuJoCo independent baseline
+
+For a long, unattended MuJoCo run, use a **separate** CPU-heavy pod made from the repository's own image (`ghcr.io/<owner>/zeus-pure-rl`, built by CI), not this Isaac pod. The `README.md` section "3a. Custom template" gives the template settings (`RUN`, `STEPS`, `ON_EXIT=stop`, volume at `/workspace`). The commands below are for a quick check on the Isaac pod.
 
 Do not install MuJoCo in Isaac Lab's `.venv`.
 
