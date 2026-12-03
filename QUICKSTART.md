@@ -5,6 +5,8 @@ import → look → train → evaluate → download.
 
 > Works for **two-legged** robots that stand upright at their zero pose, +X forward, +Z up.
 > Details and limits: [docs/WALKER.md](docs/WALKER.md).
+>
+> **Isaac Sim / Isaac Lab (GPU, thousands of robots) for Zeus:** see [isaac/README.md](isaac/README.md).
 
 ---
 

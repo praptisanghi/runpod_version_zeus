@@ -1,0 +1,105 @@
+"""Run a trained Zeus policy: measure walking, optionally record an MP4 (works headless).
+
+    python isaac/play.py --headless --video                 # newest checkpoint, 0.3 m/s, MP4
+    python isaac/play.py --headless --video --vx 0.5
+    python isaac/play.py --checkpoint isaac/logs/zeus_walk/<run>/model_1500.pt --headless
+
+Prints, for the commanded speed: mean forward speed, how many robots fell, and a verdict.
+Video: isaac/logs/zeus_walk/<run>/videos/play_<it>_vx<v>-step-0.mp4
+"""
+import argparse
+import glob
+import json
+import os
+import sys
+
+from isaaclab.app import AppLauncher
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+parser = argparse.ArgumentParser()
+parser.add_argument("--checkpoint", default=None, help="model_*.pt (default: newest)")
+parser.add_argument("--num_envs", type=int, default=32)
+parser.add_argument("--vx", type=float, default=0.3, help="commanded forward speed, m/s")
+parser.add_argument("--seconds", type=float, default=15.0)
+parser.add_argument("--video", action="store_true", help="record an MP4 of robot 0")
+AppLauncher.add_app_launcher_args(parser)
+args = parser.parse_args()
+if args.video:
+    args.enable_cameras = True
+app = AppLauncher(args).app
+
+import gymnasium as gym  # noqa: E402
+import torch  # noqa: E402
+from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper  # noqa: E402
+from rsl_rl.runners import OnPolicyRunner  # noqa: E402
+
+sys.path.insert(0, HERE)
+import zeus_lab  # noqa: E402
+from zeus_lab.agents import ZeusPPORunnerCfg  # noqa: E402
+from zeus_lab.zeus_env_cfg import ZeusWalkEnvCfg  # noqa: E402
+
+
+def main():
+    agent_cfg = ZeusPPORunnerCfg()
+    ckpt = args.checkpoint
+    if ckpt is None:
+        ck = glob.glob(os.path.join(HERE, "logs", agent_cfg.experiment_name, "*", "model_*.pt"))
+        if not ck:
+            raise SystemExit("[play] no checkpoint found: train first (isaac/train.py)")
+        ckpt = max(ck, key=os.path.getmtime)
+    ckpt = os.path.abspath(ckpt)
+    it = os.path.basename(ckpt).split("_")[-1].split(".")[0]
+    print(f"[play] {ckpt}")
+
+    cfg = ZeusWalkEnvCfg()
+    cfg.scene.num_envs = args.num_envs
+    cfg.sim.device = agent_cfg.device = args.device
+    cfg.cmd_vx = (args.vx, args.vx)
+    cfg.cmd_vy = (0.0, 0.0)
+    cfg.cmd_wz = (0.0, 0.0)
+    cfg.standing_prob = 0.0
+    cfg.episode_length_s = args.seconds + 1.0
+
+    env = gym.make(zeus_lab.TASK_ID, cfg=cfg, render_mode="rgb_array" if args.video else None)
+    steps = int(args.seconds / env.unwrapped.step_dt)
+    if args.video:
+        vdir = os.path.join(os.path.dirname(ckpt), "videos")
+        env = gym.wrappers.RecordVideo(env, video_folder=vdir, step_trigger=lambda s: s == 0,
+                                       video_length=steps, name_prefix=f"play_{it}_vx{args.vx}",
+                                       disable_logger=True)
+    env = RslRlVecEnvWrapper(env)
+    u = env.unwrapped
+    runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
+    runner.load(ckpt)
+    policy = runner.get_inference_policy(device=u.device)
+
+    obs = env.get_observations()
+    if isinstance(obs, tuple):          # older rsl_rl wrapper returns (obs, extras)
+        obs = obs[0]
+    fell = torch.zeros(u.num_envs, dtype=torch.bool, device=u.device)
+    vx_sum = torch.zeros(u.num_envs, device=u.device)
+    alive_steps = torch.zeros(u.num_envs, device=u.device)
+    for _ in range(steps):
+        with torch.inference_mode():
+            obs, _, dones, _ = env.step(policy(obs))
+        alive = ~fell
+        vx_sum += u.robot.data.root_lin_vel_b[:, 0] * alive
+        alive_steps += alive
+        fell |= dones.bool() & u.reset_terminated
+    vx = (vx_sum.sum() / alive_steps.sum().clamp(min=1)).item()
+    n_fell = int(fell.sum())
+    walking = n_fell <= 0.1 * u.num_envs and vx >= 0.6 * args.vx
+    res = {"checkpoint": ckpt, "vx_cmd": args.vx, "vx_mean": round(vx, 3), "robots": u.num_envs,
+           "fell": n_fell, "seconds": args.seconds, "walking": walking}
+    print(f"[play] v_cmd {args.vx:.2f} m/s: mean forward speed {vx:+.3f} m/s, "
+          f"{n_fell}/{u.num_envs} fell in {args.seconds:.0f} s -> {'WALKING' if walking else 'not walking yet'}")
+    with open(os.path.join(os.path.dirname(ckpt), f"play_{it}_vx{args.vx}.json"), "w") as f:
+        json.dump(res, f, indent=1)
+    if args.video:
+        print(f"[play] video -> {vdir}")
+    env.close()
+
+
+if __name__ == "__main__":
+    main()
+    app.close()
