@@ -31,7 +31,7 @@ NOMINAL_POSE = {}
 BASE_BODY = "base_link"                 # root link (pelvis/torso)
 FEET = ["left_foot", "right_foot"]      # [left, right]
 
-STAND_HEIGHT = 0.713    # base height when standing on NOMINAL_POSE (run.py import prints it)
+STAND_HEIGHT = 0.664    # base height when standing on NOMINAL_POSE (Isaac check_robot.py: 0.664 m)
 FALL_HEIGHT = 0.45      # base below this = fallen
 ACTION_SCALE = 0.5      # rad of joint target per unit action
 

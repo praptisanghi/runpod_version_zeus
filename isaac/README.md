@@ -56,7 +56,7 @@ python isaac/train.py --headless --num_envs 256 --max_iterations 10      # B: tr
 ```
 
 - **A** prints the joints, bodies and feet it found, the mass (should be about 9.9 kg), base height
-  over 4 s (should settle near 0.71 m) and foot forces (should be about 49 N each), then
+  over 4 s (settles at 0.664 m) and foot forces (about 48 / 50 N), then
   `PASS`. The first start of Isaac Sim takes 5–10 min (shader cache); later starts are faster.
 - **B** prints 10 `Learning iteration` blocks with finite numbers and saves `model_*.pt`.
 

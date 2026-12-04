@@ -200,8 +200,13 @@ python isaac/train.py --headless --num_envs 256 --max_iterations 10     # must f
 ```
 
 `check_robot.py` holds the robots on their standing pose for 4 s and prints mass (Zeus
-≈ 9.9 kg), base height (Zeus settles near 0.71 m), foot forces (Zeus ≈ 49 N each) and
-`PASS`/`FAIL`. If either check fails, stop and keep the output
+9.917 kg), base height (Zeus settles at 0.664 m), foot forces (Zeus ≈ 48 / 50 N) and
+`PASS`/`FAIL`. The many `[isaacsim.asset.importer.urdf] ... merged` / `IMU-1 is not a valid usd
+path` warnings are normal.
+
+`--headless` means **no window**: nothing appears on screen, results are printed. On a pod with
+a desktop (KasmVNC) you can watch instead, from the **desktop** terminal:
+`python isaac/check_robot.py --seconds 30` (an Isaac Sim window opens and shows the robots). If either check fails, stop and keep the output
 (`python isaac/check_robot.py --headless 2>&1 | tee check.log`); see section 6.
 
 ### 4.5 Train (~1–2 h on an RTX 4090, estimated)
@@ -281,6 +286,7 @@ Command speeds and reward weights: `isaac/zeus_lab/zeus_env_cfg.py`. Train from 
 | MuJoCo training dies silently | out of memory: `--envs 8` |
 | Isaac setup: `libGLX_nvidia.so.0 missing` / Vulkan errors | add `NVIDIA_DRIVER_CAPABILITIES=all` to the pod, restart, re-run 4.2 |
 | Isaac setup: `GLIBC ... < 2.35` | template with Ubuntu 22.04+ |
+| `cannot import name 'is_structseq_instance'` (tensordict) | `pip install "tensordict>=0.8,<0.9"` (after `source isaac/env.sh`); `setup_isaac.sh` does this now |
 | `cd: /workspace: No such file or directory` | this pod has no volume: use the `... || cd ~` lines in 4.2 (the code is then in `~/zeus-pure-rl`) |
 | Isaac setup: `only N GB free` | bigger container disk, or `ISAAC_ROOT=<folder with space> bash isaac/setup_isaac.sh` |
 | Isaac asks to accept the EULA | `source isaac/env.sh` first, or type `Yes` |

@@ -106,6 +106,8 @@ if ! have isaaclab isaaclab_assets isaaclab_rl isaaclab_tasks rsl_rl >/dev/null;
   done
 fi
 python -m pip install -q tensorboard
+# rsl_rl pulls the newest tensordict, which needs a newer torch than Isaac Lab 2.3's 2.7
+python -m pip install -q "tensordict>=0.8,<0.9"
 
 python - <<'PY'
 import importlib.metadata as md
@@ -113,7 +115,7 @@ for p in ("isaacsim", "isaaclab", "isaaclab_assets", "isaaclab_tasks", "isaaclab
     try: print(f"[isaac-setup] {p} {md.version(p)}")
     except md.PackageNotFoundError: print(f"[isaac-setup] {p} NOT INSTALLED")
 PY
-if ! have isaacsim isaaclab isaaclab_assets isaaclab_rl isaaclab_tasks rsl_rl torch; then
+if ! have isaacsim isaaclab isaaclab_assets isaaclab_rl isaaclab_tasks rsl_rl torch || ! python -c "from rsl_rl.runners import OnPolicyRunner"; then
   echo "[isaac-setup] FAILED: a package above does not import; send the last 40 lines of the log"; exit 1
 fi
 say "ok. Next:  source isaac/env.sh && python isaac/check_robot.py --headless"
