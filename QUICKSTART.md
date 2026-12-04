@@ -25,7 +25,8 @@ Everything below is copy-paste. The robot is **Zeus** unless you swap in your ow
 | `isaac/zeus_lab/robot_settings_zeus.py` | copy of the hand-tuned Zeus settings | keep (restore with `--zeus`) |
 | `isaac/make_robot_settings.py` | writes `robot_settings.py` from a `robot.json` | run |
 | `isaac/setup_isaac.sh`, `isaac/env.sh` | install / activate Isaac Sim 5.1 + Isaac Lab 2.3.2 | run |
-| `isaac/check_robot.py`, `train.py`, `play.py` | Isaac: pre-flight check, training, walking test + video | run |
+| `isaac/run.sh` | **the Isaac command**: setup, check, smoke, train, status, play, watch, zip, doctor | run |
+| `isaac/check_robot.py`, `train.py`, `play.py`, `setup_isaac.sh`, `env.sh` | what `run.sh` calls | leave |
 | `isaac/zeus_lab/zeus_env*.py`, `asset.py`, `agents.py` | Isaac task: reward, observations, PPO | don't edit (reward weights: `zeus_env_cfg.py`) |
 
 **Not used here** (leave as they are)
@@ -141,118 +142,79 @@ On your PC (with a screen): unzip the export into `robots/` and `python run.py -
 
 ## 4. Isaac Sim / Isaac Lab (GPU)
 
+**Rules that prevent most problems**
+- Paste **one command at a time** and wait for it to finish.
+- Every step is `bash isaac/run.sh <step>`, run **inside the `zeus-pure-rl` folder**.
+  Nothing to `source` or activate.
+- Each step ends with a green **PASS** / `NEXT: ...` line (do that next) or a red **FAILED** line
+  (stop, run `bash isaac/run.sh doctor`, send a screenshot of both).
+
 ### 4.1 Pod
 
-[runpod.io/console/pods](https://www.runpod.io/console/pods) → **Deploy**:
+Either pod works:
 
-| Setting | Value |
-|---|---|
-| GPU | **RTX 4090** (or L40S, RTX 6000 Ada, A6000). **Not** A100/H100 (no RT cores: Isaac Sim does not run) |
-| CUDA filter | **12.8 or newer** |
-| Template | **RunPod PyTorch**, Ubuntu 22.04 or newer |
-| Container disk / Volume | **50 GB / 100 GB at `/workspace`** |
-| Environment variable | **`NVIDIA_DRIVER_CAPABILITIES` = `all`** (Edit Template → Environment Variables) |
+| | RunPod PyTorch template | KasmVNC Isaac image (`RunpodGuide.md`) |
+|---|---|---|
+| GPU | **RTX 4090** / L40S / A6000 (**not** A100/H100) | same |
+| Disk | container 50 GB, **volume 100 GB at `/workspace`** | container disk with **≥ 60 GB free** |
+| Also set | env variable **`NVIDIA_DRIVER_CAPABILITIES` = `all`**, CUDA filter 12.8+ | nothing |
+| Terminal | Connect → Jupyter Lab → Terminal | KasmVNC desktop → terminal |
+| See Isaac Sim windows (`see`, `watch`) | no (use `play` → MP4) | yes |
+| Code lives in | `/workspace/zeus-pure-rl` (kept across restarts) | `/root/zeus-pure-rl` (**lost on terminate**) |
 
-Without that variable Isaac Sim cannot start (the setup script checks and stops with a
-message). Then **Connect → Jupyter Lab → Terminal**.
-
-### 4.2 Install (once, ~30 min, ~40 GB)
-
-Paste the lines **one block at a time** (they work with or without a `/workspace` volume:
-without one, e.g. on the KasmVNC Isaac image of `RunpodGuide.md`, everything goes to `/root`).
+### 4.2 Get the code (once)
 
 ```bash
 cd /workspace 2>/dev/null || cd ~
+```
+```bash
 git clone https://github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl
 ```
-
 ```bash
-cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl
-git pull
-bash isaac/setup_isaac.sh 2>&1 | tee isaac_setup.log
+cd zeus-pure-rl && git pull
 ```
 
-Ends with `[isaac-setup] ok`. It first prints where it installs and how much disk is free,
-and stops if it is under 40 GB. Installed into `/workspace` (or `/root`); with a volume, a pod
-restart keeps it and you skip this step.
+New terminal later: `cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl` and `git pull`.
 
-**Own robot only** (Zeus is already set up, skip this): import it with the MuJoCo tools first.
-Run this in a terminal *before* `source isaac/env.sh` (MuJoCo and Isaac use separate Pythons):
+### 4.3 The steps
 
-```bash
-cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl
-./setup.sh                                                        # MuJoCo tools, ~3 min
-python run.py --robot examples/my_robot/urdf/my_robot.urdf        # -> robots/<name>/robot.json
-python isaac/make_robot_settings.py robots/<name>/robot.json      # -> isaac/zeus_lab/robot_settings.py
-```
+| # | Command | Takes | Expect |
+|---|---|---|---|
+| 1 | `bash isaac/run.sh setup` | ~30 min once (re-run: 1 min) | `setup PASS` |
+| 2 | `bash isaac/run.sh check` | 1–10 min (first start is slow) | mass 9.917 kg, base z 0.664 m, foot forces ≈ 48 / 50 N, `check PASS` |
+| 3 | `bash isaac/run.sh smoke` | ~3 min | 10 `Learning iteration` lines, `smoke PASS` |
+| 4 | `bash isaac/run.sh train` | starts in 5 s, runs ~1–2 h | `training started`. Closing the tab does not stop it |
+| 5 | `bash isaac/run.sh status` | instant, any time | iteration number, `Mean episode length` rising toward 1000, then `track_lin_vel` toward ~1.4 |
+| 6 | `bash isaac/run.sh play` | ~2 min | `-> WALKING` (or `not walking yet`) and an MP4 |
+| 7 | `bash isaac/run.sh zip` | seconds | `isaac_results.zip`: download it, **then terminate the pod** |
 
-### 4.3 Every new terminal
+Optional, KasmVNC desktop only (an Isaac Sim window opens on the desktop):
 
-```bash
-cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl; source isaac/env.sh
-```
+| Command | Shows |
+|---|---|
+| `bash isaac/run.sh see` | 4 robots standing for 30 s (before training) |
+| `bash isaac/run.sh watch` | 16 trained robots walking at 0.3 m/s for 60 s (`watch 0.5` = faster) |
 
-### 4.4 Two checks before the long run (~10 min; the first Isaac start alone takes 5–10)
+Other commands: `bash isaac/run.sh stop` (stop training; `train` again resumes from the last
+checkpoint, saved every 100 iterations), `bash isaac/run.sh play 0.5` (test at 0.5 m/s),
+`bash isaac/run.sh doctor` (diagnosis), `bash isaac/run.sh` (list).
 
-```bash
-python isaac/check_robot.py --headless                                  # must end with PASS
-python isaac/train.py --headless --num_envs 256 --max_iterations 10     # must finish 10 iterations
-```
+Where things are: checkpoints and videos in `isaac/logs/zeus_walk/<date_time>/`, training log in
+`isaac_train.log`, each step's output in `isaac_<step>.log`.
 
-`check_robot.py` holds the robots on their standing pose for 4 s and prints mass (Zeus
-9.917 kg), base height (Zeus settles at 0.664 m), foot forces (Zeus ≈ 48 / 50 N) and
-`PASS`/`FAIL`. The many `[isaacsim.asset.importer.urdf] ... merged` / `IMU-1 is not a valid usd
-path` warnings are normal.
-
-`--headless` means **no window**: nothing appears on screen, results are printed. On a pod with
-a desktop (KasmVNC) you can watch instead, from the **desktop** terminal:
-`python isaac/check_robot.py --seconds 30` (an Isaac Sim window opens and shows the robots). If either check fails, stop and keep the output
-(`python isaac/check_robot.py --headless 2>&1 | tee check.log`); see section 6.
-
-### 4.5 Train (~1–2 h on an RTX 4090, estimated)
+**Own robot** (section 2): before step 2, run these once in the same folder:
 
 ```bash
-nohup python isaac/train.py --headless > isaac_train.log 2>&1 &
-tail -f isaac_train.log                    # Ctrl-C stops watching, not training
+./setup.sh
 ```
-
-4096 robots, 1500 iterations, a checkpoint every 100 in `isaac/logs/zeus_walk/<date_time>/`
-(own robot: `isaac/logs/<urdf name>_walk/`). Short progress view:
-
 ```bash
-grep -E "Learning iteration|Mean episode length|track_lin_vel" isaac_train.log | tail -3
+python run.py --robot examples/my_robot/urdf/my_robot.urdf
 ```
-
-`Mean episode length` rises toward 1000 (= 20 s without falling), then
-`Episode_Reward/track_lin_vel` rises toward ~1.4 (= it follows the commanded speed).
-
-- Pod restarted: 4.3, then `nohup python isaac/train.py --headless --resume > isaac_train.log 2>&1 &`
-- CUDA out of memory: add `--num_envs 2048`.
-
-### 4.6 Is it walking? (verdict + video)
-
 ```bash
-python isaac/play.py --headless --video --vx 0.3
+python isaac/make_robot_settings.py robots/<name>/robot.json
 ```
 
-Prints e.g. `v_cmd 0.30 m/s: mean forward speed +0.27 m/s, 0/32 fell in 15 s -> WALKING`
-(WALKING = at most 10 % fell and speed ≥ 60 % of the command) and saves an MP4 in
-`isaac/logs/zeus_walk/<run>/videos/`. Works while training runs. Also try `--vx 0.5`, or an
-earlier checkpoint: `--checkpoint isaac/logs/zeus_walk/<run>/model_500.pt`.
-
-Pod with a desktop (KasmVNC)? In its desktop terminal, leave out `--headless --video` to watch
-the robots live in the Isaac Sim window: `python isaac/play.py --vx 0.3`.
-
-### 4.7 Download, then terminate
-
-```bash
-cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl
-python -m zipfile -c isaac_results.zip isaac/logs && ls -lh isaac_results.zip
-```
-
-Jupyter Lab → `zeus-pure-rl/isaac_results.zip` → right-click → **Download** (no Jupyter, e.g.
-KasmVNC only: use the pod's SSH/`scp`, or upload it to Drive from the pod's browser). Then RunPod →
-**Terminate** the pod (a stopped pod still bills its volume).
+Then steps 2–7 as above. Back to Zeus: `python isaac/make_robot_settings.py --zeus`.
 
 ---
 
@@ -286,13 +248,13 @@ Command speeds and reward weights: `isaac/zeus_lab/zeus_env_cfg.py`. Train from 
 | MuJoCo training dies silently | out of memory: `--envs 8` |
 | Isaac setup: `libGLX_nvidia.so.0 missing` / Vulkan errors | add `NVIDIA_DRIVER_CAPABILITIES=all` to the pod, restart, re-run 4.2 |
 | Isaac setup: `GLIBC ... < 2.35` | template with Ubuntu 22.04+ |
-| `cannot import name 'is_structseq_instance'` (tensordict) | `pip install "tensordict>=0.8,<0.9"` (after `source isaac/env.sh`); `setup_isaac.sh` does this now |
+| `cannot import name 'is_structseq_instance'` (tensordict) | `run.sh` repairs it by itself; else `bash isaac/run.sh setup` again |
 | `cd: /workspace: No such file or directory` | this pod has no volume: use the `... || cd ~` lines in 4.2 (the code is then in `~/zeus-pure-rl`) |
 | Isaac setup: `only N GB free` | bigger container disk, or `ISAAC_ROOT=<folder with space> bash isaac/setup_isaac.sh` |
-| Isaac asks to accept the EULA | `source isaac/env.sh` first, or type `Yes` |
+| Isaac asks to accept the EULA | use `bash isaac/run.sh ...` (it accepts it), or type `Yes` |
 | Isaac: `[robot] ... not found` / `is not a movable joint` | `robot_settings.py` names don't match the URDF; regenerate it (section 2) |
 | Isaac: `expected 2 feet` / contact sensor finds no bodies | in `isaac/zeus_lab/zeus_env_cfg.py` set `contact_sensor` `prim_path` to `"/World/envs/env_.*/Robot/.*/.*"` |
-| `check_robot.py` says FAIL | keep its full output and send it; usually standing height, feet or motor values |
+| any Isaac step says FAILED | `bash isaac/run.sh doctor`, send a screenshot of it and of the failed step |
 | Training runs but it never walks | send the log and a `play.py`/`--video` MP4 |
 
 Private repo? Clone with a read-only token:

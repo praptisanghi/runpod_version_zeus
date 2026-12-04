@@ -43,7 +43,8 @@ def main():
     agent_cfg = ZeusPPORunnerCfg()
     ckpt = args.checkpoint
     if ckpt is None:
-        ck = glob.glob(os.path.join(HERE, "logs", agent_cfg.experiment_name, "*", "model_*.pt"))
+        ck = [p for p in glob.glob(os.path.join(HERE, "logs", agent_cfg.experiment_name, "*", "model_*.pt"))
+              if "_smoke" not in p]
         if not ck:
             raise SystemExit("[play] no checkpoint found: train first (isaac/train.py)")
         ckpt = max(ck, key=os.path.getmtime)

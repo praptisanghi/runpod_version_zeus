@@ -41,7 +41,7 @@ from zeus_lab.zeus_env_cfg import ZeusWalkEnvCfg  # noqa: E402
 
 
 def newest_checkpoint(log_root):
-    ck = glob.glob(os.path.join(log_root, "*", "model_*.pt"))
+    ck = [p for p in glob.glob(os.path.join(log_root, "*", "model_*.pt")) if "_smoke" not in p]
     if not ck:
         return None
     return max(ck, key=lambda p: (os.path.getmtime(p), int(p.rsplit("_", 1)[1].split(".")[0])))
