@@ -57,13 +57,25 @@ standing pose, section 5), **+X forward, +Z up**, meshes STL/OBJ (DAE works too)
 `<name>` is the `<robot name="...">` in your URDF (Zeus: `zeus`). The import prints it.
 
 **Getting your robot onto the pod:** zip the robot folder on your PC (`my_robot.zip`
-containing `urdf/` and `meshes/`), then in Jupyter Lab drag it into
-`zeus-pure-rl/examples/`, and in the terminal:
+containing `urdf/` and `meshes/`). On the PC, in PowerShell (`runpodctl.exe`: section 4.4):
+
+```powershell
+cd $HOME\Downloads; .\runpodctl.exe send my_robot.zip
+```
+
+It prints a code. On the pod:
 
 ```bash
 cd /workspace/zeus-pure-rl/examples 2>/dev/null || cd ~/zeus-pure-rl/examples
-python -m zipfile -e my_robot.zip my_robot && ls my_robot
 ```
+```bash
+runpodctl receive <the code>
+```
+```bash
+python3 -m zipfile -e my_robot.zip my_robot && ls my_robot
+```
+
+(Or with Jupyter Lab: drag the zip into `zeus-pure-rl/examples/`, then the last command.)
 
 If `ls my_robot` shows another `my_robot` folder inside, your path is
 `examples/my_robot/my_robot/urdf/...`.
@@ -79,7 +91,7 @@ If your robot is too weak or too stiff, see section 5.
 
 [runpod.io/console/pods](https://www.runpod.io/console/pods) → **Deploy** → template **RunPod PyTorch**,
 a pod with **many vCPUs** (32+; the GPU hardly matters), **Volume 20 GB at `/workspace`**.
-Then **Connect → Jupyter Lab → Terminal**.
+Then **Connect → Web Terminal** (or Jupyter Lab → Terminal).
 
 ### 3.2 Install (once, ~3 min)
 
@@ -133,8 +145,8 @@ python run.py --robot zeus --export       # everything in one zip -> results/zeu
 ```
 
 `--video` and `--evaluate` work while training runs. An earlier point: `--checkpoint 5000000`.
-Download in Jupyter Lab: open `zeus-pure-rl/results/` (or `robots/zeus/videos/`) →
-right-click → **Download**. **Then terminate the pod.**
+Download to your PC: `bash send.sh mujoco` and on the PC `runpodctl receive <code>` (section 4.4),
+or in Jupyter Lab right-click `zeus-pure-rl/results/<zip>` → **Download**. **Then terminate the pod.**
 
 On your PC (with a screen): unzip the export into `robots/` and `python run.py --robot zeus --gui`.
 
@@ -158,7 +170,7 @@ Either pod works:
 | GPU | **RTX 4090** / L40S / A6000 (**not** A100/H100) | same |
 | Disk | container 50 GB, **volume 100 GB at `/workspace`** | container disk with **≥ 60 GB free** |
 | Also set | env variable **`NVIDIA_DRIVER_CAPABILITIES` = `all`**, CUDA filter 12.8+ | nothing |
-| Terminal | Connect → Jupyter Lab → Terminal | KasmVNC desktop → terminal |
+| Terminal | Connect → Web Terminal (or Jupyter Lab → Terminal) | KasmVNC desktop → terminal |
 | See Isaac Sim windows (`see`, `watch`) | no (use `play` → MP4) | yes |
 | Code lives in | `/workspace/zeus-pure-rl` (kept across restarts) | `/root/zeus-pure-rl` (**lost on terminate**) |
 
@@ -186,7 +198,7 @@ New terminal later: `cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl
 | 4 | `bash isaac/run.sh train` | starts in 5 s, runs ~1–2 h | `training started`. Closing the tab does not stop it |
 | 5 | `bash isaac/run.sh status` | instant, any time | iteration number, `Mean episode length` rising toward 1000, then `track_lin_vel` toward ~1.4 |
 | 6 | `bash isaac/run.sh play` | ~2 min | `-> WALKING` (or `not walking yet`) and an MP4 |
-| 7 | `bash isaac/run.sh zip` | seconds | `isaac_results.zip`: download it, **then terminate the pod** |
+| 7 | `bash isaac/run.sh send` | until received | prints a code like `8338-galileo-collect-fidel`: on your PC `runpodctl receive <code>` (section 4.4), **then terminate the pod** |
 
 Optional, KasmVNC desktop only (an Isaac Sim window opens on the desktop):
 
@@ -195,7 +207,7 @@ Optional, KasmVNC desktop only (an Isaac Sim window opens on the desktop):
 | `bash isaac/run.sh see` | 4 robots standing for 30 s (before training) |
 | `bash isaac/run.sh watch` | 16 trained robots walking at 0.3 m/s for 60 s (`watch 0.5` = faster) |
 
-Other commands: `bash isaac/run.sh stop` (stop training; `train` again resumes from the last
+Only the video: `bash isaac/run.sh send video`. Other commands: `bash isaac/run.sh stop` (stop training; `train` again resumes from the last
 checkpoint, saved every 100 iterations), `bash isaac/run.sh play 0.5` (test at 0.5 m/s),
 `bash isaac/run.sh doctor` (diagnosis), `bash isaac/run.sh` (list).
 
@@ -215,6 +227,26 @@ python isaac/make_robot_settings.py robots/<name>/robot.json
 ```
 
 Then steps 2–7 as above. Back to Zeus: `python isaac/make_robot_settings.py --zeus`.
+
+### 4.4 Download to your PC (no Jupyter needed)
+
+On the pod, `bash isaac/run.sh send` (all results) or `bash send.sh video` / `bash send.sh mujoco`
+prints a one-time code and waits. On your **Windows PC**, in PowerShell:
+
+Once (downloads RunPod's official `runpodctl.exe` into Downloads):
+
+```powershell
+cd $HOME\Downloads; curl.exe -L -o runpodctl.exe https://github.com/runpod/runpodctl/releases/latest/download/runpodctl-windows-amd64.exe
+```
+
+Every time (use the code the pod printed):
+
+```powershell
+cd $HOME\Downloads; .\runpodctl.exe receive 8338-galileo-collect-fidel
+```
+
+The file lands in `Downloads` (`isaac_results.zip`: checkpoints, videos, logs). The pod
+terminal shows when it is done; only then terminate the pod.
 
 ---
 

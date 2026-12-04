@@ -11,6 +11,7 @@
 #   bash isaac/run.sh play      walking verdict + MP4 video (no window)
 #   bash isaac/run.sh watch     watch the trained robots walk in a window (desktop pods)
 #   bash isaac/run.sh zip       pack results into isaac_results.zip for download
+#   bash isaac/run.sh send      send results to your PC with a one-time code (send video: newest MP4)
 #   bash isaac/run.sh doctor    print everything needed to diagnose a problem
 #
 # Nothing to source or activate first: this script does it.
@@ -117,7 +118,7 @@ case "$cmd" in
     need_env
     [ -n "$(latest_ckpt)" ] || { bad "no checkpoint yet: train first"; next train; exit 1; }
     "$PY" isaac/play.py --headless --video --vx "${1:-0.3}" 2>&1 | tee isaac_play.log | grep -E "^\[play\]|Error|Traceback"
-    grep -q "WALKING\|not walking" isaac_play.log && ok "video: isaac/logs/*/<run>/videos/  (download in Jupyter, or: bash isaac/run.sh zip)"
+    grep -q "WALKING\|not walking" isaac_play.log && ok "video: isaac/logs/*/<run>/videos/"; next "send video   (to your PC)"
     ;;
   watch)
     need_env; need_display
@@ -127,7 +128,10 @@ case "$cmd" in
   zip)
     [ -d isaac/logs ] || { bad "nothing to pack yet (no isaac/logs): train first"; next train; exit 1; }
     "${PY:-python3}" -m zipfile -c isaac_results.zip isaac/logs 2>/dev/null || python3 -m zipfile -c isaac_results.zip isaac/logs
-    ok "$(ls -lh isaac_results.zip | awk '{print $5}')  ->  $REPO/isaac_results.zip  (Jupyter: right-click -> Download)"
+    ok "$(ls -lh isaac_results.zip | awk '{print $5}')  ->  $REPO/isaac_results.zip  "; next "send   (to your PC)"
+    ;;
+  send)
+    bash "$REPO/send.sh" "${1:-isaac}"
     ;;
   doctor)
     echo "== repo:  $REPO  commit $(git rev-parse --short HEAD 2>/dev/null)  root $ROOT"
