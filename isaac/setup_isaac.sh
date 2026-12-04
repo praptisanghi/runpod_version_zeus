@@ -87,16 +87,31 @@ if [ ! -d "$LAB/.git" ]; then
   say "Isaac Lab $LAB_TAG -> $LAB"
   git clone --depth 1 --branch "$LAB_TAG" https://github.com/isaac-sim/IsaacLab.git "$LAB"
 fi
-if ! python -c "import isaaclab, isaaclab_rl, isaaclab_tasks, rsl_rl" 2>/dev/null; then
+if ! python -c "import isaaclab, isaaclab_assets, isaaclab_rl, isaaclab_tasks, rsl_rl" 2>/dev/null; then
   say "installing Isaac Lab (rsl_rl)"
-  (cd "$LAB" && ./isaaclab.sh --install rsl_rl)
+  # build helpers first: some Isaac Lab deps (e.g. flatdict) still need pkg_resources to build
+  python -m pip install -q "setuptools<81" wheel
+  python -m pip install -q --no-build-isolation flatdict==4.0.1 || true
+  (cd "$LAB" && ./isaaclab.sh --install rsl_rl) || true
+  # isaaclab.sh can skip a package without failing: install any that is still missing, one by
+  # one, so pip prints the real error
+  for pkg in isaaclab isaaclab_assets isaaclab_tasks isaaclab_rl; do
+    if ! python -c "import $pkg" 2>/dev/null; then
+      say "installing $pkg"
+      extra=""; [ "$pkg" = isaaclab_rl ] && extra="[rsl-rl]"
+      python -m pip install --no-build-isolation -e "$LAB/source/$pkg$extra"
+    fi
+  done
 fi
 python -m pip install -q tensorboard
 
 python - <<'PY'
 import importlib.metadata as md
-for p in ("isaacsim", "isaaclab", "isaaclab_rl", "rsl-rl-lib", "torch"):
+for p in ("isaacsim", "isaaclab", "isaaclab_assets", "isaaclab_tasks", "isaaclab_rl", "rsl-rl-lib", "torch"):
     try: print(f"[isaac-setup] {p} {md.version(p)}")
     except md.PackageNotFoundError: print(f"[isaac-setup] {p} NOT INSTALLED")
 PY
+if ! python -c "import isaacsim, isaaclab, isaaclab_assets, isaaclab_rl, isaaclab_tasks, rsl_rl, torch"; then
+  echo "[isaac-setup] FAILED: a package above does not import; send the last 40 lines of the log"; exit 1
+fi
 say "ok. Next:  source isaac/env.sh && python isaac/check_robot.py --headless"
