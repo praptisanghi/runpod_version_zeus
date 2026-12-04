@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # One-time setup of Isaac Sim 5.1 + Isaac Lab 2.3.2 (pip, Python 3.11) for isaac/ on a Linux GPU box.
-#   bash isaac/setup_isaac.sh                 # installs into /workspace (RunPod volume)
+#   bash isaac/setup_isaac.sh                 # installs into /workspace if it exists, else $HOME
 #   ISAAC_ROOT=/some/dir bash isaac/setup_isaac.sh
 # Afterwards, in every new terminal:  source isaac/env.sh
 # Takes ~20-40 min and ~40 GB the first time; re-running skips what is already installed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ROOT=${ISAAC_ROOT:-/workspace}
+# install root: $ISAAC_ROOT, else /workspace (RunPod volume) if it exists, else $HOME (e.g. /root)
+if [ -n "${ISAAC_ROOT:-}" ]; then ROOT=$ISAAC_ROOT; elif [ -d /workspace ]; then ROOT=/workspace; else ROOT=$HOME; fi
 VENV=$ROOT/isaac-env
 LAB=$ROOT/IsaacLab
 LAB_TAG=v2.3.2
@@ -34,6 +35,15 @@ if ! ldconfig -p | grep -q libGLX_nvidia.so.0; then
       NVIDIA_DRIVER_CAPABILITIES = all
   then restart the pod and run this script again.
 EOF
+  exit 1
+fi
+
+mkdir -p "$ROOT"
+free_gb=$(df -BG --output=avail "$ROOT" | tail -1 | tr -dc 0-9)
+echo "[isaac-setup] installing into $ROOT ($free_gb GB free)"
+if [ ! -x "$VENV/bin/python" ] && [ "${free_gb:-0}" -lt 40 ] && [ "${FORCE:-0}" != 1 ]; then
+  echo "[isaac-setup] STOP: about 40 GB is needed in $ROOT, only $free_gb GB free."
+  echo "  Give the pod a bigger container disk / volume, or ISAAC_ROOT=<dir with space> (FORCE=1 to try anyway)."
   exit 1
 fi
 

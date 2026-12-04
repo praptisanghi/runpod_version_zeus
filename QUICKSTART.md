@@ -57,10 +57,11 @@ standing pose, section 5), **+X forward, +Z up**, meshes STL/OBJ (DAE works too)
 
 **Getting your robot onto the pod:** zip the robot folder on your PC (`my_robot.zip`
 containing `urdf/` and `meshes/`), then in Jupyter Lab drag it into
-`/workspace/zeus-pure-rl/examples/`, and in the terminal:
+`zeus-pure-rl/examples/`, and in the terminal:
 
 ```bash
-cd /workspace/zeus-pure-rl/examples && python -m zipfile -e my_robot.zip my_robot && ls my_robot
+cd /workspace/zeus-pure-rl/examples 2>/dev/null || cd ~/zeus-pure-rl/examples
+python -m zipfile -e my_robot.zip my_robot && ls my_robot
 ```
 
 If `ls my_robot` shows another `my_robot` folder inside, your path is
@@ -82,13 +83,16 @@ Then **Connect → Jupyter Lab → Terminal**.
 ### 3.2 Install (once, ~3 min)
 
 ```bash
-cd /workspace
+cd /workspace 2>/dev/null || cd ~
 git clone https://github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl
-cd /workspace/zeus-pure-rl
+```
+
+```bash
+cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl
 ./setup.sh
 ```
 
-Ends with `[selftest] ... ok` and `[setup] ok`. Already cloned? `cd /workspace/zeus-pure-rl && git pull`.
+Ends with `[selftest] ... ok` and `[setup] ok`. Already cloned? `git pull` in that folder. No `/workspace` on the pod: the code is in `~/zeus-pure-rl`.
 
 ### 3.3 Import the robot
 
@@ -154,20 +158,29 @@ message). Then **Connect → Jupyter Lab → Terminal**.
 
 ### 4.2 Install (once, ~30 min, ~40 GB)
 
+Paste the lines **one block at a time** (they work with or without a `/workspace` volume:
+without one, e.g. on the KasmVNC Isaac image of `RunpodGuide.md`, everything goes to `/root`).
+
 ```bash
-cd /workspace
+cd /workspace 2>/dev/null || cd ~
 git clone https://github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl
-cd /workspace/zeus-pure-rl
-bash isaac/setup_isaac.sh 2>&1 | tee /workspace/isaac_setup.log
 ```
 
-Ends with `[isaac-setup] ok`. Everything lands on `/workspace`, so after a pod restart skip this.
+```bash
+cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl
+git pull
+bash isaac/setup_isaac.sh 2>&1 | tee isaac_setup.log
+```
+
+Ends with `[isaac-setup] ok`. It first prints where it installs and how much disk is free,
+and stops if it is under 40 GB. Installed into `/workspace` (or `/root`); with a volume, a pod
+restart keeps it and you skip this step.
 
 **Own robot only** (Zeus is already set up, skip this): import it with the MuJoCo tools first.
 Run this in a terminal *before* `source isaac/env.sh` (MuJoCo and Isaac use separate Pythons):
 
 ```bash
-cd /workspace/zeus-pure-rl
+cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl
 ./setup.sh                                                        # MuJoCo tools, ~3 min
 python run.py --robot examples/my_robot/urdf/my_robot.urdf        # -> robots/<name>/robot.json
 python isaac/make_robot_settings.py robots/<name>/robot.json      # -> isaac/zeus_lab/robot_settings.py
@@ -176,7 +189,7 @@ python isaac/make_robot_settings.py robots/<name>/robot.json      # -> isaac/zeu
 ### 4.3 Every new terminal
 
 ```bash
-cd /workspace/zeus-pure-rl && source isaac/env.sh
+cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl; source isaac/env.sh
 ```
 
 ### 4.4 Two checks before the long run (~10 min; the first Isaac start alone takes 5–10)
@@ -194,21 +207,21 @@ python isaac/train.py --headless --num_envs 256 --max_iterations 10     # must f
 ### 4.5 Train (~1–2 h on an RTX 4090, estimated)
 
 ```bash
-nohup python isaac/train.py --headless > /workspace/isaac_train.log 2>&1 &
-tail -f /workspace/isaac_train.log         # Ctrl-C stops watching, not training
+nohup python isaac/train.py --headless > isaac_train.log 2>&1 &
+tail -f isaac_train.log                    # Ctrl-C stops watching, not training
 ```
 
 4096 robots, 1500 iterations, a checkpoint every 100 in `isaac/logs/zeus_walk/<date_time>/`
 (own robot: `isaac/logs/<urdf name>_walk/`). Short progress view:
 
 ```bash
-grep -E "Learning iteration|Mean episode length|track_lin_vel" /workspace/isaac_train.log | tail -3
+grep -E "Learning iteration|Mean episode length|track_lin_vel" isaac_train.log | tail -3
 ```
 
 `Mean episode length` rises toward 1000 (= 20 s without falling), then
 `Episode_Reward/track_lin_vel` rises toward ~1.4 (= it follows the commanded speed).
 
-- Pod restarted: 4.3, then `nohup python isaac/train.py --headless --resume > /workspace/isaac_train.log 2>&1 &`
+- Pod restarted: 4.3, then `nohup python isaac/train.py --headless --resume > isaac_train.log 2>&1 &`
 - CUDA out of memory: add `--num_envs 2048`.
 
 ### 4.6 Is it walking? (verdict + video)
@@ -222,13 +235,18 @@ Prints e.g. `v_cmd 0.30 m/s: mean forward speed +0.27 m/s, 0/32 fell in 15 s -> 
 `isaac/logs/zeus_walk/<run>/videos/`. Works while training runs. Also try `--vx 0.5`, or an
 earlier checkpoint: `--checkpoint isaac/logs/zeus_walk/<run>/model_500.pt`.
 
+Pod with a desktop (KasmVNC)? In its desktop terminal, leave out `--headless --video` to watch
+the robots live in the Isaac Sim window: `python isaac/play.py --vx 0.3`.
+
 ### 4.7 Download, then terminate
 
 ```bash
-cd /workspace/zeus-pure-rl && python -m zipfile -c /workspace/isaac_results.zip isaac/logs
+cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl
+python -m zipfile -c isaac_results.zip isaac/logs && ls -lh isaac_results.zip
 ```
 
-Jupyter Lab → `/workspace/isaac_results.zip` → right-click → **Download**. Then RunPod →
+Jupyter Lab → `zeus-pure-rl/isaac_results.zip` → right-click → **Download** (no Jupyter, e.g.
+KasmVNC only: use the pod's SSH/`scp`, or upload it to Drive from the pod's browser). Then RunPod →
 **Terminate** the pod (a stopped pod still bills its volume).
 
 ---
@@ -263,6 +281,8 @@ Command speeds and reward weights: `isaac/zeus_lab/zeus_env_cfg.py`. Train from 
 | MuJoCo training dies silently | out of memory: `--envs 8` |
 | Isaac setup: `libGLX_nvidia.so.0 missing` / Vulkan errors | add `NVIDIA_DRIVER_CAPABILITIES=all` to the pod, restart, re-run 4.2 |
 | Isaac setup: `GLIBC ... < 2.35` | template with Ubuntu 22.04+ |
+| `cd: /workspace: No such file or directory` | this pod has no volume: use the `... || cd ~` lines in 4.2 (the code is then in `~/zeus-pure-rl`) |
+| Isaac setup: `only N GB free` | bigger container disk, or `ISAAC_ROOT=<folder with space> bash isaac/setup_isaac.sh` |
 | Isaac asks to accept the EULA | `source isaac/env.sh` first, or type `Yes` |
 | Isaac: `[robot] ... not found` / `is not a movable joint` | `robot_settings.py` names don't match the URDF; regenerate it (section 2) |
 | Isaac: `expected 2 feet` / contact sensor finds no bodies | in `isaac/zeus_lab/zeus_env_cfg.py` set `contact_sensor` `prim_path` to `"/World/envs/env_.*/Robot/.*/.*"` |
