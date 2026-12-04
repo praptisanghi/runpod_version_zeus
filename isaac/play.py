@@ -2,10 +2,10 @@
 
     python isaac/play.py --headless --video                 # newest checkpoint, 0.3 m/s, MP4
     python isaac/play.py --headless --video --vx 0.5
-    python isaac/play.py --checkpoint isaac/logs/zeus_walk/<run>/model_1500.pt --headless
+    python isaac/play.py --checkpoint isaac/logs/<robot>_walk/<run>/model_1500.pt --headless
 
 Prints, for the commanded speed: mean forward speed, how many robots fell, and a verdict.
-Video: isaac/logs/zeus_walk/<run>/videos/play_<it>_vx<v>-step-0.mp4
+Video: isaac/logs/<robot>_walk/<run>/videos/play_<it>_vx<v>-step-0.mp4
 """
 import argparse
 import glob

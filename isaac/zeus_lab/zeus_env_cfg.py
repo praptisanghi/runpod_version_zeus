@@ -1,4 +1,4 @@
-"""Configuration of the Zeus walking task (Isaac Lab 2.3 DirectRLEnv)."""
+"""Task configuration (Isaac Lab 2.3 DirectRLEnv). Robot-specific values come from robot_settings.py."""
 from __future__ import annotations
 
 import isaaclab.sim as sim_utils
@@ -10,7 +10,8 @@ from isaaclab.sim import SimulationCfg
 from isaaclab.terrains import TerrainImporterCfg
 from isaaclab.utils import configclass
 
-from .asset import JOINT_NAMES, ZEUS_CFG
+from . import robot_settings as R
+from .asset import JOINT_NAMES, ROBOT_CFG
 
 
 @configclass
@@ -26,12 +27,12 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
             static_friction=1.0, dynamic_friction=1.0, restitution=0.0),
     )
 
-    # ---- spaces: obs = lin vel 3, ang vel 3, gravity 3, command 3, q 8, dq 8, last action 8, phase 2 ----
+    # ---- spaces: obs = lin vel 3, ang vel 3, gravity 3, command 3, q N, dq N, last action N, phase 2 ----
     joint_names = JOINT_NAMES
-    action_space = 8
-    observation_space = 38
+    action_space = len(JOINT_NAMES)
+    observation_space = 14 + 3 * len(JOINT_NAMES)
     state_space = 0
-    action_scale = 0.5            # rad: target = zero pose + 0.5 * action (joint range is +-0.785)
+    action_scale = R.ACTION_SCALE   # rad: target = nominal pose + action_scale * action
 
     # ---- scene ----
     scene: InteractiveSceneCfg = InteractiveSceneCfg(num_envs=4096, env_spacing=2.0, replicate_physics=True)
@@ -44,11 +45,11 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
             static_friction=1.0, dynamic_friction=1.0, restitution=0.0),
         debug_vis=False,
     )
-    robot: ArticulationCfg = ZEUS_CFG.replace(prim_path="/World/envs/env_.*/Robot")
+    robot: ArticulationCfg = ROBOT_CFG.replace(prim_path="/World/envs/env_.*/Robot")
     contact_sensor: ContactSensorCfg = ContactSensorCfg(
         prim_path="/World/envs/env_.*/Robot/.*", history_length=3, track_air_time=True)
-    foot_body_regex = ".*_foot"
-    base_body_name = "base_link"
+    foot_bodies = list(R.FEET)
+    base_body_name = R.BASE_BODY
     viewer: ViewerCfg = ViewerCfg(eye=(2.0, 2.0, 1.0), lookat=(0.0, 0.0, 0.4),
                                   origin_type="asset_root", asset_name="robot", env_index=0)
 
@@ -61,7 +62,7 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
     gait_period_s = 0.8           # clock given to the policy (sin, cos)
 
     # ---- termination ----
-    fall_height = 0.45            # base_link below this (m) = fallen (reference env: 0.45)
+    fall_height = R.FALL_HEIGHT   # base below this (m) = fallen
     min_upright = 0.6             # cos(tilt) below this = fallen (reference env: 0.6)
 
     # ---- reward weights (x step_dt, as in Isaac Lab's manager-based tasks) ----

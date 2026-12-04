@@ -1,6 +1,6 @@
 # Zeus walking in Isaac Lab (RunPod)
 
-Trains the Zeus biped to walk with thousands of robots in parallel on one GPU (Isaac Sim 5.1,
+Trains a biped (Zeus by default) to walk with thousands of robots in parallel on one GPU (Isaac Sim 5.1,
 Isaac Lab 2.3.2, rsl_rl PPO). The robot comes straight from
 `examples/zeus_description/urdf/zeus.urdf`: no GUI import, no USD editing, no restored backup.
 
@@ -112,7 +112,8 @@ Jupyter → `/workspace/zeus_isaac_results.zip` → right-click → Download. Th
 
 | | |
 |---|---|
-| `isaac/zeus_lab/asset.py` | URDF → Isaac articulation. Writes `isaac/generated/zeus_isaac.urdf` with absolute mesh paths and the 4 series springs (±1°) fixed. Drives from the tuned MuJoCo model: Kp 60/60/60/30, Kd 2.5/2.5/2.5/1.2, torque limits 188/43.7/188/25.2 Nm, rotor armature (the URDF's 25 Nm limits are placeholders). Self-collision off (the ankles overlap at rest). |
+| `isaac/zeus_lab/robot_settings.py` | **The robot** (the only file to change for another robot; see QUICKSTART.md section 2): URDF path, policy joints, locked joints (Zeus: the 4 series springs, ±1°), feet, base, standing/fall height, drives. Zeus values from the tuned MuJoCo model: Kp 60/60/60/30, Kd 2.5/2.5/2.5/1.2, torque limits 188/43.7/188/25.2 Nm, rotor armature (the URDF's 25 Nm limits are placeholders). `make_robot_settings.py` writes it from a `robot.json`; `robot_settings_zeus.py` is the Zeus copy. |
+| `isaac/zeus_lab/asset.py` | Builds the Isaac robot from those settings: writes `isaac/generated/robot_isaac.urdf` (absolute mesh paths, locked joints fixed), merges fixed joints, self-collision off (the Zeus ankles overlap at rest). |
 | `isaac/zeus_lab/zeus_env.py` | The task. Action: 8 joint targets = zero pose + 0.5 rad × action, 50 Hz policy, 200 Hz physics. Observation (38): base velocities, gravity direction, command, joint pos/vel, last action, gait clock. Reward: track the commanded forward speed and yaw rate, one foot in the air at a time, no foot sliding, small penalties on tilt, torque, jerk and hip roll. Falls: base below 0.45 m, tilt over ~53°, or the torso touches the ground. Commands: 0–0.5 m/s forward, ±0.3 rad/s turning, 10 % stand still. |
 | `isaac/zeus_lab/zeus_env_cfg.py` | Every number above, in one place. |
 | `isaac/zeus_lab/agents.py` | PPO: Isaac Lab's H1 flat-ground settings, network 256-128-128, 1500 iterations. |

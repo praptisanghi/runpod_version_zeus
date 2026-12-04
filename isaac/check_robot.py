@@ -38,7 +38,7 @@ def main():
     env.reset()
     robot, sensor = u.robot, u.contact_sensor
     mass = robot.root_physx_view.get_masses()[0].sum().item()
-    print(f"[check] total mass {mass:.3f} kg (URDF: 9.917 kg)")
+    print(f"[check] total mass {mass:.3f} kg (Zeus: 9.917 kg)")
     zero = torch.zeros(u.num_envs, u.cfg.action_space, device=u.device)
     steps = int(args.seconds / u.step_dt)
     fell_any = torch.zeros(u.num_envs, dtype=torch.bool, device=u.device)

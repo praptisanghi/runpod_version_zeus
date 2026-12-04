@@ -4,7 +4,7 @@
     python isaac/train.py --headless --resume              # continue the newest run
     python isaac/train.py --headless --num_envs 512 --max_iterations 10   # quick test
 
-Output: isaac/logs/zeus_walk/<date_time>/ (model_<it>.pt every 100 iterations, TensorBoard).
+Output: isaac/logs/<robot>_walk/<date_time>/ (model_<it>.pt every 100 iterations, TensorBoard).
 """
 import argparse
 import glob

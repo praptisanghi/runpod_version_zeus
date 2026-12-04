@@ -1,8 +1,8 @@
-"""Zeus walking task: velocity-command tracking on flat ground (Isaac Lab 2.3 DirectRLEnv).
+"""Biped walking task (Zeus by default): velocity-command tracking on flat ground (Isaac Lab 2.3).
 
-Action (8): joint position targets = zero pose + action_scale * action, tracked by the
+Action (N): joint position targets = zero pose + action_scale * action, tracked by the
             implicit PD drives (Kp/Kd from the MuJoCo reference).
-Observation (38): base linear and angular velocity (body frame), projected gravity,
+Observation (14 + 3N): base linear and angular velocity (body frame), projected gravity,
             command (vx, vy, wz), joint positions and velocities, last action, gait clock.
 Reward: velocity tracking, foot air time (one foot in the air at a time), and the usual
             smoothness / posture penalties of Isaac Lab's flat-ground biped tasks.
@@ -33,7 +33,7 @@ class ZeusWalkEnv(DirectRLEnv):
         self._joint_ids, joint_names = self.robot.find_joints(self.cfg.joint_names, preserve_order=True)
         nj = len(self._joint_ids)
         assert nj == self.cfg.action_space, f"expected {self.cfg.action_space} joints, found {joint_names}"
-        self._roll_ids = [i for i, nm in enumerate(joint_names) if "hip_roll" in nm]
+        self._roll_ids = [i for i, nm in enumerate(joint_names) if "hip_roll" in nm]   # none -> term is 0
 
         self._actions = torch.zeros(n, nj, device=dev)
         self._prev_actions = torch.zeros(n, nj, device=dev)
@@ -45,8 +45,8 @@ class ZeusWalkEnv(DirectRLEnv):
         self._resample_steps = max(1, int(round(self.cfg.resample_s / self.step_dt)))
 
         # feet: same body order in the contact sensor and in the articulation
-        self._feet_sensor_ids, feet = self.contact_sensor.find_bodies(self.cfg.foot_body_regex)
-        assert len(feet) == 2, f"expected 2 feet matching {self.cfg.foot_body_regex!r}, found {feet}"
+        self._feet_sensor_ids, feet = self.contact_sensor.find_bodies(self.cfg.foot_bodies, preserve_order=True)
+        assert len(feet) == 2, f"expected 2 feet {self.cfg.foot_bodies}, found {feet}"
         self._feet_body_ids, _ = self.robot.find_bodies(feet, preserve_order=True)
         try:
             self._base_sensor_ids, _ = self.contact_sensor.find_bodies(self.cfg.base_body_name)
