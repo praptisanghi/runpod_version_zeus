@@ -13,3 +13,5 @@ experiments/*/runs/
 # isaac/ outputs
 isaac/logs/
 isaac/generated/
+# local download of a training run (keep off git)
+ZEUS_DOWNLOAD/
