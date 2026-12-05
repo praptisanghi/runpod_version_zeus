@@ -6,6 +6,10 @@
 
 Prints, for the commanded speed: mean forward speed, how many robots fell, and a verdict.
 Video: isaac/logs/<robot>_walk/<run>/videos/play_<it>_vx<v>-step-0.mp4
+
+No video possible on the pod (rendering crashes)? Record the motion instead and make the video
+on your PC (isaac/render_motion.py, MuJoCo):
+    python isaac/play.py --headless --record motion.npz
 """
 import argparse
 import glob
@@ -22,6 +26,7 @@ parser.add_argument("--num_envs", type=int, default=32)
 parser.add_argument("--vx", type=float, default=0.3, help="commanded forward speed, m/s")
 parser.add_argument("--seconds", type=float, default=15.0)
 parser.add_argument("--video", action="store_true", help="record an MP4 of robot 0")
+parser.add_argument("--record", default=None, help="save robot 0's motion (no rendering) to this .npz")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
 if args.video:
@@ -37,6 +42,7 @@ sys.path.insert(0, HERE)
 import zeus_lab  # noqa: E402
 from zeus_lab.agents import ZeusPPORunnerCfg  # noqa: E402
 from zeus_lab.zeus_env_cfg import ZeusWalkEnvCfg  # noqa: E402
+from zeus_lab import robot_settings as zeus_lab_settings  # noqa: E402
 
 
 def main():
@@ -77,6 +83,7 @@ def main():
     obs = env.get_observations()
     if isinstance(obs, tuple):          # older rsl_rl wrapper returns (obs, extras)
         obs = obs[0]
+    rec = {"t": [], "pos": [], "quat": [], "q": []}
     fell = torch.zeros(u.num_envs, dtype=torch.bool, device=u.device)
     vx_sum = torch.zeros(u.num_envs, device=u.device)
     alive_steps = torch.zeros(u.num_envs, device=u.device)
@@ -87,6 +94,12 @@ def main():
         vx_sum += u.robot.data.root_lin_vel_b[:, 0] * alive
         alive_steps += alive
         fell |= dones.bool() & u.reset_terminated
+        if args.record:
+            d = u.robot.data
+            rec["t"].append(len(rec["t"]) * u.step_dt)
+            rec["pos"].append((d.root_pos_w[0] - u._terrain.env_origins[0]).cpu().numpy())
+            rec["quat"].append(d.root_quat_w[0].cpu().numpy())          # w, x, y, z
+            rec["q"].append(d.joint_pos[0].cpu().numpy())
     vx = (vx_sum.sum() / alive_steps.sum().clamp(min=1)).item()
     n_fell = int(fell.sum())
     walking = n_fell <= 0.1 * u.num_envs and vx >= 0.6 * args.vx
@@ -98,6 +111,12 @@ def main():
         json.dump(res, f, indent=1)
     if args.video:
         print(f"[play] video -> {vdir}")
+    if args.record:
+        import numpy as np
+        np.savez(args.record, joint_names=np.array(u.robot.joint_names), dt=u.step_dt,
+                 base_yaw=float(getattr(zeus_lab_settings, "BASE_YAW", 0.0)), vx_cmd=args.vx,
+                 **{k: np.array(v) for k, v in rec.items()})
+        print(f"[play] motion of robot 0 ({len(rec['t'])} steps) -> {os.path.abspath(args.record)}", flush=True)
     env.close()
 
 

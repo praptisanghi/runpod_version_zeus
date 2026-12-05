@@ -161,7 +161,7 @@ class Controller:
 def selftest(pol):
     g_obs, g_act = pol.golden
     err = float(np.abs(pol(g_obs) - g_act).max())
-    ok = err < 1e-4
+    ok = err < 1e-3                     # float32 trainer vs float64 numpy
     print(f"[selftest] network vs trainer: max error {err:.2e} -> {'ok' if ok else 'MISMATCH'}")
     x = g_obs[0]
     t = time.perf_counter()
