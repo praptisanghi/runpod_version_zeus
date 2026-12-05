@@ -110,6 +110,7 @@ bash zeus_isaac.sh send video
 | You see | Do |
 |---|---|
 | `FAILED at stage: check` with `a robot fell` | Send a screenshot of the `[check]` lines. Usually `STAND_HEIGHT` or `kp` in `robot_settings_biped_v2.py` needs a change. |
+| check: `upright` drops below 0.8, then `a robot fell` | Ankles too soft. Fixed in the repo (ankle `kp` 60): `git fetch origin && git reset --hard origin/main`, then `bash zeus_isaac.sh` |
 | `FAILED at stage: train` | `bash zeus_isaac.sh doctor`, then send a screenshot |
 | play says `not walking yet` | Train longer: `ITERS=3000 bash zeus_isaac.sh restart` (it continues from the last checkpoint) |
 | anything else | `bash zeus_isaac.sh doctor`, then send a screenshot |

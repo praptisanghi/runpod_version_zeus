@@ -50,7 +50,7 @@ pipeline() {
   say "1/6 install Isaac Sim + Isaac Lab (once, ~30 min; skipped when done)"
   if [ ! -f "$SETUP_OK" ]; then $RUN setup || fail setup; touch "$SETUP_OK"; else good "already installed"; fi
 
-  say "2/6 robot check (loads Zeus, stands 4 s)"
+  say "2/6 robot check (loads the robot, stands 4 s)"
   if [ ! -f "$STATE/check.ok" ]; then $RUN check || fail check; touch "$STATE/check.ok"; else good "passed before"; fi
 
   say "3/6 training test (10 iterations)"

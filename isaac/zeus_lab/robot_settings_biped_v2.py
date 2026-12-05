@@ -61,13 +61,14 @@ OBS_NOISE = True        # sensor noise in training, so the policy copes with rea
 
 # motor PD drives. effort / velocity = 80 % of peak torque / max speed.
 # kp, kd, armature: BALLPARK. They must equal the PD gains used on the real motors.
+# Ankles: kp must exceed m*g*h/2 = 13.5*9.81*0.45/2 = 30 N*m/rad or the robot tips over standing.
 ACTUATORS = {
     "hip_knee_pitch": {"joints": [".*_hip_pitch_joint", ".*_knee_pitch_joint"],
                        "kp": 80.0, "kd": 3.0, "effort": 112.0, "velocity": 6.367, "armature": 0.5},
     "hip_roll": {"joints": [".*_hip_roll_joint"],
-                 "kp": 50.0, "kd": 2.0, "effort": 26.4, "velocity": 12.90, "armature": 0.1},
+                 "kp": 60.0, "kd": 2.5, "effort": 26.4, "velocity": 12.90, "armature": 0.1},
     "ankle": {"joints": [".*_ankle_pitch_joint", ".*_ankle_roll_joint"],
-              "kp": 20.0, "kd": 1.0, "effort": 17.6, "velocity": 21.78, "armature": 0.03},
+              "kp": 60.0, "kd": 2.0, "effort": 17.6, "velocity": 21.78, "armature": 0.03},
 }
 
 # passive series springs: a drive with target 0, stiffness k, no motor. k and the damping are
