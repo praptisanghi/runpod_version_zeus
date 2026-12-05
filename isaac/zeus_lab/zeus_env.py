@@ -34,7 +34,8 @@ class ZeusWalkEnv(DirectRLEnv):
         self._joint_ids, joint_names = self.robot.find_joints(self.cfg.joint_names, preserve_order=True)
         nj = len(self._joint_ids)
         assert nj == self.cfg.action_space, f"expected {self.cfg.action_space} joints, found {joint_names}"
-        self._roll_ids = [i for i, nm in enumerate(joint_names) if "hip_roll" in nm]   # none -> term is 0
+        self._roll_ids = [i for i, nm in enumerate(joint_names) if "hip_roll" in nm or "ankle_roll" in nm]
+        self._knee_ids = [i for i, nm in enumerate(joint_names) if "knee" in nm]
 
         self._actions = torch.zeros(n, nj, device=dev)
         self._prev_actions = torch.zeros(n, nj, device=dev)
@@ -71,7 +72,7 @@ class ZeusWalkEnv(DirectRLEnv):
         self._reward_names = [
             "track_lin_vel", "track_ang_vel", "lin_vel_z", "ang_vel_xy", "orientation", "torque",
             "joint_acc", "action_rate", "feet_air_time", "feet_slide", "hip_roll_dev",
-            "joint_limits", "termination"]
+            "joint_limits", "termination", "feet_clearance", "gait_phase", "knee_straight"]
         self._episode_sums = {k: torch.zeros(n, device=dev) for k in self._reward_names}
 
     # ------------------------------------------------------------------ scene
@@ -149,6 +150,20 @@ class ZeusWalkEnv(DirectRLEnv):
 
         out_of_limits = -(q - self._q_lo).clamp(max=0.0) + (q - self._q_hi).clamp(min=0.0)
 
+        moving = (torch.norm(self._commands[:, :2], dim=1) > 0.1).float()
+        # swing foot height above the lower (stance) foot, capped at the target
+        fz = d.body_pos_w[:, self._feet_body_ids, 2]
+        lift = (fz - fz.min(dim=1, keepdim=True)[0]).clamp(max=c.feet_clearance_target)
+        clearance = torch.sum(lift * (~in_contact), dim=1) / c.feet_clearance_target * moving
+        # gait clock: left foot on the ground in the first half of the period, right in the second
+        first = (self._phase() < 0.5).unsqueeze(-1)
+        want = torch.cat([first, ~first], dim=1)
+        want = torch.where(moving.bool().unsqueeze(-1), want, torch.ones_like(want))
+        phase_match = torch.mean((in_contact == want).float(), dim=1)
+        # knees kept bent: penalty for less than knee_bent_min of bend
+        bend = c.knee_flex_sign * q[:, self._knee_ids]
+        knee_straight = torch.sum((c.knee_bent_min - bend).clamp(min=0.0), dim=1)
+
         terms = {
             "track_lin_vel": c.rew_track_lin_vel * torch.exp(-lin_err / c.track_std ** 2),
             "track_ang_vel": c.rew_track_ang_vel * torch.exp(-yaw_err / c.track_std ** 2),
@@ -163,6 +178,9 @@ class ZeusWalkEnv(DirectRLEnv):
             "hip_roll_dev": c.rew_hip_roll_dev * torch.sum(torch.abs(q[:, self._roll_ids] - self._default_q[:, self._roll_ids]), dim=1),
             "joint_limits": c.rew_joint_limits * torch.sum(out_of_limits, dim=1),
             "termination": c.rew_termination * self.reset_terminated.float(),
+            "feet_clearance": c.rew_feet_clearance * clearance,
+            "gait_phase": c.rew_gait_phase * phase_match,
+            "knee_straight": c.rew_knee_straight * knee_straight,
         }
         reward = torch.zeros(self.num_envs, device=self.device)
         for k, v in terms.items():

@@ -85,3 +85,18 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
     rew_joint_limits = -1.0
     rew_termination = -200.0
     track_std = 0.5               # tracking reward = exp(-err^2 / std^2)
+
+    # ---- gait shaping (off by default; robot_settings.REWARDS switches them on) ----
+    rew_feet_clearance = 0.0      # swing foot up to feet_clearance_target above the stance foot
+    feet_clearance_target = 0.08  # m
+    rew_gait_phase = 0.0          # feet follow the gait clock: left stance 1st half, right 2nd half
+    rew_knee_straight = 0.0       # penalty: knee straighter than knee_bent_min (sign: KNEE_FLEX_SIGN)
+    knee_bent_min = 0.15          # rad of bend the knee should keep
+    knee_flex_sign = -1.0         # -1: knee bends towards negative angles
+
+
+# per-robot overrides of any value above (robot_settings.REWARDS = {"rew_...": w, ...})
+for _k, _v in dict(getattr(R, "REWARDS", {})).items():
+    if not hasattr(ZeusWalkEnvCfg, _k):
+        raise AttributeError(f"[robot] REWARDS: no setting {_k!r} in ZeusWalkEnvCfg")
+    setattr(ZeusWalkEnvCfg, _k, _v)

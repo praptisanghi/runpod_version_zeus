@@ -79,3 +79,14 @@ SPRINGS = {
     "stiffness": (3437.7, 4010.7),      # N*m/rad = 60-70 N*m/deg; nominal 3609.6
     "damping": (0.5, 5.0),              # N*m*s/rad
 }
+
+# gait shaping (first run walked stiff-legged with the knees locked at the +3 deg stop, feet
+# lifted only 5 cm, legs pushed inwards). Names are ZeusWalkEnvCfg settings.
+REWARDS = {
+    "rew_feet_clearance": 1.0, "feet_clearance_target": 0.08,   # lift the swing foot ~8 cm
+    "rew_gait_phase": 0.5,                                      # alternate feet with the 0.8 s clock
+    "rew_knee_straight": -2.0, "knee_bent_min": 0.15,           # keep >= 0.15 rad of knee bend
+    "knee_flex_sign": -1.0,                                     # this knee bends to negative angles
+    "rew_hip_roll_dev": -0.5,                                   # hip + ankle roll near 0 (legs under hips)
+    "rew_orientation": -2.0,                                    # less rocking of the body
+}
