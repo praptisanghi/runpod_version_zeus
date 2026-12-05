@@ -3,6 +3,7 @@
 #
 #   bash send.sh isaac      Isaac results  (isaac/logs: checkpoints, videos, logs) as one zip
 #   bash send.sh video      only the newest Isaac MP4
+#   bash send.sh policy     the newest exported robot policy zip (bash isaac/run.sh export)
 #   bash send.sh mujoco     MuJoCo results (run.py --export zip, newest)
 #   bash send.sh <file>     any file
 #
@@ -22,6 +23,9 @@ case "$what" in
   video)
     file=$(ls -t isaac/logs/*/*/videos/*.mp4 2>/dev/null | head -1)
     [ -n "$file" ] || { echo "[send] no video yet: bash isaac/run.sh play"; exit 1; } ;;
+  policy)
+    file=$(ls -t isaac/export/*.zip 2>/dev/null | head -1)
+    [ -n "$file" ] || { echo "[send] no exported policy yet: bash isaac/run.sh export"; exit 1; } ;;
   mujoco)
     file=$(ls -t results/*.zip 2>/dev/null | head -1)
     [ -n "$file" ] || { echo "[send] no MuJoCo export yet: python run.py --robot zeus --export"; exit 1; } ;;

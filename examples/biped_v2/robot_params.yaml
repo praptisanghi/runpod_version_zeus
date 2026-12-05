@@ -1,0 +1,62 @@
+# Actuator and spring parameters for biped_urdf.urdf
+# Units: torque N·m, speed rpm and rad/s, stiffness N·m/rad (N·m/deg alongside).
+# Rule: in training/control use at most 80% of every spec below (usable_* fields).
+
+safety_factor: 0.8
+
+actuators:
+  hip_pitch:
+    joints: [L_hip_pitch_joint, R_hip_pitch_joint]
+    nominal_torque: 50.0
+    peak_torque: 140.0
+    max_speed_rpm: 76.0
+    max_velocity: 7.9587        # rad/s
+    usable_nominal_torque: 40.00
+    usable_peak_torque: 112.00
+    usable_max_velocity: 6.3670 # rad/s (60.8 rpm)
+  knee_pitch:
+    joints: [L_knee_pitch_joint, R_knee_pitch_joint]
+    nominal_torque: 50.0
+    peak_torque: 140.0
+    max_speed_rpm: 76.0
+    max_velocity: 7.9587        # rad/s
+    usable_nominal_torque: 40.00
+    usable_peak_torque: 112.00
+    usable_max_velocity: 6.3670 # rad/s (60.8 rpm)
+  hip_roll:
+    joints: [L_hip_roll_joint, R_hip_roll_joint]
+    nominal_torque: 12.0
+    peak_torque: 33.0
+    max_speed_rpm: 154.0
+    max_velocity: 16.1268        # rad/s
+    usable_nominal_torque: 9.60
+    usable_peak_torque: 26.40
+    usable_max_velocity: 12.9015 # rad/s (123.2 rpm)
+  ankle_pitch:
+    joints: [L_ankle_pitch_joint, R_ankle_pitch_joint]
+    nominal_torque: 8.0
+    peak_torque: 22.0
+    max_speed_rpm: 260.0
+    max_velocity: 27.2271        # rad/s
+    usable_nominal_torque: 6.40
+    usable_peak_torque: 17.60
+    usable_max_velocity: 21.7817 # rad/s (208.0 rpm)
+  ankle_roll:
+    joints: [L_ankle_roll_joint, R_ankle_roll_joint]
+    nominal_torque: 8.0
+    peak_torque: 22.0
+    max_speed_rpm: 260.0
+    max_velocity: 27.2271        # rad/s
+    usable_nominal_torque: 6.40
+    usable_peak_torque: 17.60
+    usable_max_velocity: 21.7817 # rad/s (208.0 rpm)
+
+springs:                     # passive series-elastic joints, no motor
+  joints: [L_hip_pitch_spring_joint, R_hip_pitch_spring_joint,
+           L_knee_pitch_spring_joint, R_knee_pitch_spring_joint]
+  stiffness_nominal_Nm_per_deg: 63.0
+  stiffness_nominal_Nm_per_rad: 3609.6
+  randomize_range_Nm_per_deg: [60.0, 70.0]
+  randomize_range_Nm_per_rad: [3437.7, 4010.7]
+  rest_angle_rad: 0.0
+  damping_Nm_s_per_rad: 0.0  # PLACEHOLDER - not measured yet

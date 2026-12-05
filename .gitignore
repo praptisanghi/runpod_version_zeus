@@ -15,3 +15,6 @@ isaac/logs/
 isaac/generated/
 # local download of a training run (keep off git)
 ZEUS_DOWNLOAD/
+isaac/.state/
+isaac/.train.pid
+isaac/export/

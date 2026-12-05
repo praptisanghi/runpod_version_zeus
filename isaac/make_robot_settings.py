@@ -3,6 +3,7 @@
     python run.py --robot path/to/robot.urdf                       # 1. import (prints joints, feet, height)
     python isaac/make_robot_settings.py robots/<name>/robot.json   # 2. this script
     python isaac/make_robot_settings.py --zeus                     # back to the tuned Zeus settings
+    python isaac/make_robot_settings.py --use biped_v2             # any zeus_lab/robot_settings_<name>.py
 
 Plain Python (no Isaac needed). Generic drive values (kp = effort / 0.35 rad, kd = 0.05 kp,
 torque limit = URDF effort) come from robot.json; edit robot.json and re-run run.py, or edit
@@ -77,13 +78,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("robot_json", nargs="?", help="robots/<name>/robot.json")
     ap.add_argument("--zeus", action="store_true", help="restore the hand-tuned Zeus settings")
+    ap.add_argument("--use", metavar="NAME", help="copy zeus_lab/robot_settings_NAME.py (e.g. biped_v2)")
     a = ap.parse_args()
     if a.zeus:
-        shutil.copyfile(ZEUS, OUT)
-        print(f"[settings] Zeus settings restored -> {OUT}")
+        a.use = "zeus"
+    if a.use:
+        src = os.path.join(HERE, "zeus_lab", f"robot_settings_{a.use}.py")
+        if not os.path.isfile(src):
+            ap.error(f"no {src}")
+        shutil.copyfile(src, OUT)
+        print(f"[settings] {a.use} settings -> {OUT}")
         return
     if not a.robot_json:
-        ap.error("give robots/<name>/robot.json, or --zeus")
+        ap.error("give robots/<name>/robot.json, --zeus or --use NAME")
     name, policy, text = settings_from_json(a.robot_json)
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)

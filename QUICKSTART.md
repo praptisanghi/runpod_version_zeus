@@ -11,6 +11,8 @@ Everything below is copy-paste. The robot is **Zeus** unless you swap in your ow
 
 ---
 
+> **Biped v2 (10 motors + springs) and the file for the robot: see [BIPED_V2.md](BIPED_V2.md).**
+
 ## 1. What is in this folder
 
 **Used in this quick start**
@@ -176,6 +178,18 @@ Either pod works:
 
 ### 4.2 Get the code (once)
 
+**KasmVNC desktop terminal only: first type this line by hand** (do not paste it), Enter:
+
+```bash
+bind 'set enable-bracketed-paste off'
+```
+
+Without it, that terminal adds hidden characters to pasted lines (`^[[200~` in front, a stray
+`~` at the end): the clone then lands in a folder called `zeus-pure-rl~` and every later
+`cd` fails. Type it again in every new KasmVNC terminal. The Web Terminal does not need it.
+
+Then paste one line at a time:
+
 ```bash
 cd /workspace 2>/dev/null || cd ~
 ```
@@ -183,8 +197,12 @@ cd /workspace 2>/dev/null || cd ~
 git clone https://github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl
 ```
 ```bash
-cd zeus-pure-rl && git pull
+cd zeus-pure-rl && git pull && ls isaac/run.sh
 ```
+
+The last line must print `isaac/run.sh`. If it says `No such file or directory`, run `ls` and
+look at the folder name. A folder `zeus-pure-rl~` means the paste added a `~`: fix it with
+`mv zeus-pure-rl~ zeus-pure-rl` (typed by hand), then `cd zeus-pure-rl`.
 
 New terminal later: `cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl` and `git pull`.
 
@@ -281,6 +299,7 @@ Command speeds and reward weights: `isaac/zeus_lab/zeus_env_cfg.py`. Train from 
 | Isaac setup: `libGLX_nvidia.so.0 missing` / Vulkan errors | add `NVIDIA_DRIVER_CAPABILITIES=all` to the pod, restart, re-run 4.2 |
 | Isaac setup: `GLIBC ... < 2.35` | template with Ubuntu 22.04+ |
 | `cannot import name 'is_structseq_instance'` (tensordict) | `run.sh` repairs it by itself; else `bash isaac/run.sh setup` again |
+| `^[[200~` in a line, or a folder named `zeus-pure-rl~` | KasmVNC paste problem: type `bind 'set enable-bracketed-paste off'` by hand, then `mv zeus-pure-rl~ zeus-pure-rl` (section 4.2) |
 | `cd: /workspace: No such file or directory` | this pod has no volume: use the `... || cd ~` lines in 4.2 (the code is then in `~/zeus-pure-rl`) |
 | Isaac setup: `only N GB free` | bigger container disk, or `ISAAC_ROOT=<folder with space> bash isaac/setup_isaac.sh` |
 | Isaac asks to accept the EULA | use `bash isaac/run.sh ...` (it accepts it), or type `Yes` |

@@ -4,6 +4,7 @@ Action (N): joint position targets = zero pose + action_scale * action, tracked 
             implicit PD drives (Kp/Kd from the MuJoCo reference).
 Observation (14 + 3N): base linear and angular velocity (body frame), projected gravity,
             command (vx, vy, wz), joint positions and velocities, last action, gait clock.
+            Without OBS_BASE_LIN_VEL (robots to deploy): 11 + 3N, no linear velocity.
 Reward: velocity tracking, foot air time (one foot in the air at a time), and the usual
             smoothness / posture penalties of Isaac Lab's flat-ground biped tasks.
 """
@@ -43,6 +44,15 @@ class ZeusWalkEnv(DirectRLEnv):
         lim = self.robot.data.soft_joint_pos_limits[:, self._joint_ids]
         self._q_lo, self._q_hi = lim[..., 0].clone(), lim[..., 1].clone()
         self._resample_steps = max(1, int(round(self.cfg.resample_s / self.step_dt)))
+        self._spring_ids = None
+        if self.cfg.springs:
+            self._spring_ids, spring_names = self.robot.find_joints(list(self.cfg.springs["joints"]))
+            print(f"[zeus] springs: {spring_names}")
+        # observation noise (uniform +-): ang vel, gravity, joint pos, joint vel (scaled as observed)
+        nz = [0.2] * 3 + [0.05] * 3 + [0.0] * 3 + [0.01] * nj + [0.075] * nj + [0.0] * (nj + 2)
+        if self.cfg.obs_base_lin_vel:
+            nz = [0.1] * 3 + nz
+        self._obs_noise = torch.tensor(nz, device=dev) if self.cfg.obs_noise else None
 
         # feet: same body order in the contact sensor and in the articulation
         self._feet_sensor_ids, feet = self.contact_sensor.find_bodies(self.cfg.foot_bodies, preserve_order=True)
@@ -98,8 +108,7 @@ class ZeusWalkEnv(DirectRLEnv):
     def _get_observations(self) -> dict:
         d = self.robot.data
         ph = 2.0 * math.pi * self._phase()
-        obs = torch.cat([
-            d.root_lin_vel_b,
+        obs = torch.cat(([d.root_lin_vel_b] if self.cfg.obs_base_lin_vel else []) + [
             d.root_ang_vel_b,
             d.projected_gravity_b,
             self._commands,
@@ -109,6 +118,8 @@ class ZeusWalkEnv(DirectRLEnv):
             torch.sin(ph).unsqueeze(-1),
             torch.cos(ph).unsqueeze(-1),
         ], dim=-1)
+        if self._obs_noise is not None:
+            obs = obs + (2.0 * torch.rand_like(obs) - 1.0) * self._obs_noise
         self._prev_actions = self._actions.clone()
         return {"policy": obs}
 
@@ -213,3 +224,10 @@ class ZeusWalkEnv(DirectRLEnv):
         self.robot.write_root_pose_to_sim(root[:, :7], env_ids)
         self.robot.write_root_velocity_to_sim(root[:, 7:], env_ids)
         self.robot.write_joint_state_to_sim(q, dq, None, env_ids)
+
+        if self._spring_ids is not None:   # a new spring for every spring, every episode
+            sp, shape = self.cfg.springs, (len(env_ids), len(self._spring_ids))
+            k = sample_uniform(sp["stiffness"][0], sp["stiffness"][1], shape, device=self.device)
+            c = sample_uniform(sp["damping"][0], sp["damping"][1], shape, device=self.device)
+            self.robot.write_joint_stiffness_to_sim(k, joint_ids=self._spring_ids, env_ids=env_ids)
+            self.robot.write_joint_damping_to_sim(c, joint_ids=self._spring_ids, env_ids=env_ids)

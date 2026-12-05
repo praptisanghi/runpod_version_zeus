@@ -27,10 +27,13 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
             static_friction=1.0, dynamic_friction=1.0, restitution=0.0),
     )
 
-    # ---- spaces: obs = lin vel 3, ang vel 3, gravity 3, command 3, q N, dq N, last action N, phase 2 ----
+    # ---- spaces: obs = [lin vel 3], ang vel 3, gravity 3, command 3, q N, dq N, last action N, phase 2 ----
+    # (lin vel only if OBS_BASE_LIN_VEL: a real robot cannot measure it)
     joint_names = JOINT_NAMES
+    obs_base_lin_vel = bool(getattr(R, "OBS_BASE_LIN_VEL", True))
+    obs_noise = bool(getattr(R, "OBS_NOISE", False))
     action_space = len(JOINT_NAMES)
-    observation_space = 14 + 3 * len(JOINT_NAMES)
+    observation_space = (14 if obs_base_lin_vel else 11) + 3 * len(JOINT_NAMES)
     state_space = 0
     action_scale = R.ACTION_SCALE   # rad: target = nominal pose + action_scale * action
 
@@ -48,6 +51,7 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
     robot: ArticulationCfg = ROBOT_CFG.replace(prim_path="/World/envs/env_.*/Robot")
     contact_sensor: ContactSensorCfg = ContactSensorCfg(
         prim_path="/World/envs/env_.*/Robot/.*", history_length=3, track_air_time=True)
+    springs = getattr(R, "SPRINGS", None)     # passive springs: stiffness/damping redrawn per episode
     foot_bodies = list(R.FEET)
     base_body_name = R.BASE_BODY
     viewer: ViewerCfg = ViewerCfg(eye=(2.0, 2.0, 1.0), lookat=(0.0, 0.0, 0.4),

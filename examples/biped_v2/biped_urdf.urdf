@@ -1,0 +1,544 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="biped_urdf">
+    <link name="L_hip_pitch_1">
+        <inertial>
+            <origin xyz="-0.05379375815095301 0.037119382615823704 0.005809514064095182" rpy="0 0 0" />
+            <mass value="1.286346848563934" />
+            <inertia ixx="0.001640366704899296" iyy="0.00540344693627072" izz="0.004635349667869446" ixy="-0.0001581599449931208" iyz="-0.000023975116118957196" ixz="-0.00020202890282651487" />
+        </inertial>
+        <visual name="L_hip_pitch_1_visual">
+            <origin xyz="-0.1444 0.06485 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_hip_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="L_hip_pitch_1_collision">
+            <origin xyz="-0.1444 0.06485 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_hip_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="base_link">
+        <inertial>
+            <origin xyz="0.09403493107276827 0.00800000000000002 0.29969999999999997" rpy="0 0 0" />
+            <mass value="0.4233746081100788" />
+            <inertia ixx="0.0005873839735150363" iyy="0.0015777735811013938" izz="0.002162617306967744" ixy="0.000000000000000002439454888092385" iyz="0.0000000000000000002168404344971009" ixz="0" />
+        </inertial>
+        <visual name="base_link_visual">
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/base_link.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="base_link_collision">
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/base_link.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="L_hip_pitch_spring_1">
+        <inertial>
+            <origin xyz="-0.000000000000035083047578154947 0.003000000000000016 0.00000000000000007105427357601002" rpy="0 0 0" />
+            <mass value="0.11438070440255761" />
+            <inertia ixx="0.00010658435048667078" iyy="0.00021126235587768868" izz="0.0001065843504643939" ixy="0" iyz="0.0000000000000000002168404344971009" ixz="0.000000000000000001734723475976807" />
+        </inertial>
+        <visual name="L_hip_pitch_spring_1_visual">
+            <origin xyz="-0.1444 0.06485 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_hip_pitch_spring_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="L_hip_pitch_spring_1_collision">
+            <origin xyz="-0.1444 0.06485 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_hip_pitch_spring_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="L_hip_roll_yoke_1">
+        <inertial>
+            <origin xyz="0.003981858273687973 -0.04181539758201708 -0.06264786487502771" rpy="0 0 0" />
+            <mass value="0.2500685988858809" />
+            <inertia ixx="0.000705359591231601" iyy="0.0007092092282925174" izz="0.00046647846000682017" ixy="0.00000835553675848557" iyz="-0.00012588456673637023" ixz="0.0000247571391277894" />
+        </inertial>
+        <visual name="L_hip_roll_yoke_1_visual">
+            <origin xyz="-0.1444 0.06485 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_hip_roll_yoke_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="L_hip_roll_yoke_1_collision">
+            <origin xyz="-0.1444 0.06485 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_hip_roll_yoke_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="L_hip_roll_1">
+        <inertial>
+            <origin xyz="-0.03656931797563326 0.0000063031500506127715 -0.00017987292985564452" rpy="0 0 0" />
+            <mass value="0.4262844449237122" />
+            <inertia ixx="0.00022876774087697734" iyy="0.00052786081716448" izz="0.0005277433883908479" ixy="-0.00000020023862696855882" iyz="0.0000029668821671857346" ixz="0.0000038587898113125185" />
+        </inertial>
+        <visual name="L_hip_roll_1_visual">
+            <origin xyz="-0.19 0.11685000000000001 -0.1507" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_hip_roll_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="L_hip_roll_1_collision">
+            <origin xyz="-0.19 0.11685000000000001 -0.1507" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_hip_roll_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="L_thigh_1">
+        <inertial>
+            <origin xyz="-0.04431877046279412 -0.0019551095331379643 -0.07667109973771644" rpy="0 0 0" />
+            <mass value="0.25269239293090856" />
+            <inertia ixx="0.0007784925103782314" iyy="0.0010093884660244525" izz="0.000567509697567985" ixy="-0.00000040184681690796226" iyz="-0.000020773799918316887" ixz="0.00001780115237201823" />
+        </inertial>
+        <visual name="L_thigh_1_visual">
+            <origin xyz="-0.19 0.11685000000000001 -0.1507" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_thigh_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="L_thigh_1_collision">
+            <origin xyz="-0.19 0.11685000000000001 -0.1507" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_thigh_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="L_knee_pitch_1">
+        <inertial>
+            <origin xyz="0.00006451615136235489 0.016616350701249286 0.0647096907968924" rpy="0 0 0" />
+            <mass value="1.3168032512176435" />
+            <inertia ixx="0.004807491569854893" iyy="0.00523580195473379" izz="0.0013242066782226947" ixy="0.0000022155968048449826" iyz="0.0002894806817216344" ixz="-0.0000008825643545203737" />
+        </inertial>
+        <visual name="L_knee_pitch_1_visual">
+            <origin xyz="-0.1444 0.13485 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_knee_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="L_knee_pitch_1_collision">
+            <origin xyz="-0.1444 0.13485 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_knee_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="L_knee_spring_1">
+        <inertial>
+            <origin xyz="0.00000000000003076650045841234 -0.019411980900000146 0.000000000000018172130467064563" rpy="0 0 0" />
+            <mass value="0.11438070440255768" />
+            <inertia ixx="0.00010658435048110058" iyy="0.00021126235587768825" izz="0.00010658435046996192" ixy="-0.0000000000000000004336808689942018" iyz="0.0000000000000000002168404344971009" ixz="0.000000000000009648098292514007" />
+        </inertial>
+        <visual name="L_knee_spring_1_visual">
+            <origin xyz="-0.1444 0.13485 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_knee_spring_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="L_knee_spring_1_collision">
+            <origin xyz="-0.1444 0.13485 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_knee_spring_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="L_shin_1">
+        <inertial>
+            <origin xyz="0.000009658129027361184 0.015814324981169553 -0.11262014075199492" rpy="0 0 0" />
+            <mass value="0.4142249211093385" />
+            <inertia ixx="0.006032045993896441" iyy="0.005882185683329218" izz="0.0009706414405459846" ixy="-0.00000016387453213601716" iyz="-0.00012652565250178757" ixz="0.0000038067543066035853" />
+        </inertial>
+        <visual name="L_shin_1_visual">
+            <origin xyz="-0.1444 0.13485 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_shin_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="L_shin_1_collision">
+            <origin xyz="-0.1444 0.13485 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_shin_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="L_ankle_pitch_1">
+        <inertial>
+            <origin xyz="0.00003889250087134144 0.005143059570397259 -0.004805093936999398" rpy="0 0 0" />
+            <mass value="1.0864721684052567" />
+            <inertia ixx="0.0011806676146766393" iyy="0.0011761307553110611" izz="0.0012563823945765384" ixy="0.000007407955337906946" iyz="-0.000034867019947773525" ixz="-0.000002705904989075414" />
+        </inertial>
+        <visual name="L_ankle_pitch_1_visual">
+            <origin xyz="-0.14400000000000002 0.11885 0.395" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_ankle_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="L_ankle_pitch_1_collision">
+            <origin xyz="-0.14400000000000002 0.11885 0.395" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_ankle_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="R_hip_pitch_1">
+        <inertial>
+            <origin xyz="-0.05379376067312654 -0.037119382371063686 0.005809523583359102" rpy="0 0 0" />
+            <mass value="1.2863468028592469" />
+            <inertia ixx="0.0016403665151087793" iyy="0.005403446443451337" izz="0.004635349342040126" ixy="0.00015815993586428163" iyz="0.000023975128662633363" ixz="-0.0002020292301710032" />
+        </inertial>
+        <visual name="R_hip_pitch_1_visual">
+            <origin xyz="-0.1444 -0.08085 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_hip_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="R_hip_pitch_1_collision">
+            <origin xyz="-0.1444 -0.08085 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_hip_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="R_hip_pitch_spring_1">
+        <inertial>
+            <origin xyz="-0.000000000000035136338283336956 -0.0030000000000000248 0.00000000000000003552713678800501" rpy="0 0 0" />
+            <mass value="0.11438070440255764" />
+            <inertia ixx="0.00010658435048666905" iyy="0.00021126235587768868" izz="0.00010658435046439476" ixy="-0.0000000000000000002168404344971009" iyz="0" ixz="0.0000000000000000004336808689942018" />
+        </inertial>
+        <visual name="R_hip_pitch_spring_1_visual">
+            <origin xyz="-0.1444 -0.08085 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_hip_pitch_spring_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="R_hip_pitch_spring_1_collision">
+            <origin xyz="-0.1444 -0.08085 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_hip_pitch_spring_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="R_hip_roll_yoke_1">
+        <inertial>
+            <origin xyz="0.003981867354865063 0.04181537730017178 -0.0626478487978541" rpy="0 0 0" />
+            <mass value="0.2500684699808471" />
+            <inertia ixx="0.0007053592634176896" iyy="0.0007092088675674183" izz="0.0004664781503842079" ixy="-0.000008355710084624601" iyz="0.00012588445586018092" ixz="0.00002475710715356145" />
+        </inertial>
+        <visual name="R_hip_roll_yoke_1_visual">
+            <origin xyz="-0.1444 -0.08085 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_hip_roll_yoke_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="R_hip_roll_yoke_1_collision">
+            <origin xyz="-0.1444 -0.08085 -0.23570000000000002" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_hip_roll_yoke_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="R_hip_roll_1">
+        <inertial>
+            <origin xyz="-0.03656931797563489 -0.0000063031638102550855 -0.00017987292985582214" rpy="0 0 0" />
+            <mass value="0.4262844449236967" />
+            <inertia ixx="0.0002287677423416408" iyy="0.0005278608171644071" izz="0.0005277433898554923" ixy="0.00000020023772691335484" iyz="-0.0000029668830501539123" ixz="0.000003858789811315988" />
+        </inertial>
+        <visual name="R_hip_roll_1_visual">
+            <origin xyz="-0.19 -0.13285 -0.1507" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_hip_roll_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="R_hip_roll_1_collision">
+            <origin xyz="-0.19 -0.13285 -0.1507" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_hip_roll_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="R_thigh_1">
+        <inertial>
+            <origin xyz="-0.044318770462793894 0.0019551095331380355 -0.07667109973771599" rpy="0 0 0" />
+            <mass value="0.2526923929309081" />
+            <inertia ixx="0.0007784925103782175" iyy="0.0010093884660244308" izz="0.0005675096975679781" ixy="0.0000004018468169070949" iyz="0.000020773799918320356" ixz="0.000017801152372028638" />
+        </inertial>
+        <visual name="R_thigh_1_visual">
+            <origin xyz="-0.19 -0.13285 -0.1507" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_thigh_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="R_thigh_1_collision">
+            <origin xyz="-0.19 -0.13285 -0.1507" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_thigh_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="R_knee_pitch_1">
+        <inertial>
+            <origin xyz="0.00006450838961516325 -0.016616350503494103 0.0647096936544528" rpy="0 0 0" />
+            <mass value="1.3168032055128882" />
+            <inertia ixx="0.004807491168384671" iyy="0.005235801537743272" izz="0.0013242066370994024" ixy="-0.0000022155813368673893" iyz="-0.0002894806773147225" ixz="-0.0000008835560009893065" />
+        </inertial>
+        <visual name="R_knee_pitch_1_visual">
+            <origin xyz="-0.1444 -0.15085 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_knee_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="R_knee_pitch_1_collision">
+            <origin xyz="-0.1444 -0.15085 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_knee_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="R_knee_spring_1">
+        <inertial>
+            <origin xyz="0.000000000000030606628342866316 0.01941198090000011 0.00000000000001808331262509455" rpy="0 0 0" />
+            <mass value="0.11438070440255771" />
+            <inertia ixx="0.00010658435048110319" iyy="0.00021126235587768738" izz="0.00010658435046996366" ixy="-0.0000000000000000004336808689942018" iyz="0.0000000000000000006505213034913027" ixz="0.000000000000009647447771210516" />
+        </inertial>
+        <visual name="R_knee_spring_1_visual">
+            <origin xyz="-0.1444 -0.15085 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_knee_spring_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="R_knee_spring_1_collision">
+            <origin xyz="-0.1444 -0.15085 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_knee_spring_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="R_shin_1">
+        <inertial>
+            <origin xyz="0.000009658129027094732 -0.01581432498116964 -0.11262014075199496" rpy="0 0 0" />
+            <mass value="0.4142249211093379" />
+            <inertia ixx="0.006032045993896437" iyy="0.005882185683329221" izz="0.0009706414405459933" ixy="0.00000016387453213861924" iyz="0.00012652565250178237" ixz="0.000003806754306579299" />
+        </inertial>
+        <visual name="R_shin_1_visual">
+            <origin xyz="-0.1444 -0.15085 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_shin_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="R_shin_1_collision">
+            <origin xyz="-0.1444 -0.15085 0.0893" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_shin_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="R_ankle_pitch_1">
+        <inertial>
+            <origin xyz="0.000038892533220824536 -0.005143059681586113 -0.004805093647921979" rpy="0 0 0" />
+            <mass value="1.0864722315799884" />
+            <inertia ixx="0.0011806676178487963" iyy="0.0011761307858091097" izz="0.001256382389893257" ixy="-0.000007407953880558815" iyz="0.00003486701951908866" ixz="-0.000002705909722400257" />
+        </inertial>
+        <visual name="R_ankle_pitch_1_visual">
+            <origin xyz="-0.14400000000000002 -0.13485 0.395" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_ankle_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="R_ankle_pitch_1_collision">
+            <origin xyz="-0.14400000000000002 -0.13485 0.395" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_ankle_pitch_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="L_foot_1">
+        <inertial>
+            <origin xyz="-0.09972673862154649 0.0004383098219649284 -0.022291188959428467" rpy="0 0 0" />
+            <mass value="1.2837697596756086" />
+            <inertia ixx="0.002001802783447193" iyy="0.005467565742976022" izz="0.00497762186640896" ixy="0.00001134841017145019" iyz="-0.0000028222759745760717" ixz="0.0006714526848274269" />
+        </inertial>
+        <visual name="L_foot_1_visual">
+            <origin xyz="-0.18 0.117562 0.395" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_foot_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="L_foot_1_collision">
+            <origin xyz="-0.18 0.117562 0.395" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/L_foot_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <link name="R_foot_1">
+        <inertial>
+            <origin xyz="-0.09972674179067732 -0.000438310077268671 -0.022291187188804785" rpy="0 0 0" />
+            <mass value="1.2837698606344294" />
+            <inertia ixx="0.0020018028981587943" iyy="0.005467566010587177" izz="0.004977622077112394" ixy="-0.000011348429274657054" iyz="0.0000028222816803175066" ixz="0.0006714527778649559" />
+        </inertial>
+        <visual name="R_foot_1_visual">
+            <origin xyz="-0.18 -0.133562 0.395" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_foot_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </visual>
+        <collision name="R_foot_1_collision">
+            <origin xyz="-0.18 -0.133562 0.395" rpy="0 0 0" />
+            <geometry>
+                <mesh filename="meshes/R_foot_1.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+        </collision>
+    </link>
+    <joint name="L_hip_pitch_mount" type="fixed">
+        <origin xyz="0.1444 -0.06485 0.23570000000000002" rpy="0 0 0" />
+        <parent link="base_link" />
+        <child link="L_hip_pitch_1" />
+    </joint>
+    <joint name="L_hip_pitch_joint" type="continuous">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <parent link="L_hip_pitch_1" />
+        <child link="L_hip_pitch_spring_1" />
+        <axis xyz="0 1 0" />
+        <!-- actuated: nominal 50 N·m, peak 140 N·m, max speed 76 rpm (7.959 rad/s); effort = peak. Use <= 80% in training (see README) -->
+        <limit effort="140.0" velocity="7.9587" />
+    </joint>
+    <joint name="L_hip_pitch_spring_joint" type="continuous">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <parent link="L_hip_pitch_spring_1" />
+        <child link="L_hip_roll_yoke_1" />
+        <axis xyz="0 1 0" />
+        <!-- PASSIVE spring (series elastic), no motor. stiffness ~63.0 N·m/deg = 3609.6 N·m/rad, randomise 60-70 N·m/deg (3437.7-4010.7 N·m/rad). Not a standard URDF field: set it as the joint drive stiffness (target 0) in the simulator. See README / robot_params.yaml -->
+        <dynamics damping="0.0" friction="0.0" />
+    </joint>
+    <joint name="L_hip_roll_mount" type="fixed">
+        <origin xyz="0.04560000000000001 -0.052000000000000005 -0.085" rpy="0 0 0" />
+        <parent link="L_hip_roll_yoke_1" />
+        <child link="L_hip_roll_1" />
+    </joint>
+    <joint name="L_hip_roll_joint" type="continuous">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <parent link="L_hip_roll_1" />
+        <child link="L_thigh_1" />
+        <axis xyz="1 0 0" />
+        <!-- actuated: nominal 12 N·m, peak 33 N·m, max speed 154 rpm (16.127 rad/s); effort = peak. Use <= 80% in training (see README) -->
+        <limit effort="33.0" velocity="16.1268" />
+    </joint>
+    <joint name="L_knee_pitch_mount" type="fixed">
+        <origin xyz="-0.04560000000000001 -0.017999999999999988 -0.24" rpy="0 0 0" />
+        <parent link="L_thigh_1" />
+        <child link="L_knee_pitch_1" />
+    </joint>
+    <joint name="L_knee_pitch_joint" type="continuous">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <parent link="L_knee_pitch_1" />
+        <child link="L_knee_spring_1" />
+        <axis xyz="0 1 0" />
+        <!-- actuated: nominal 50 N·m, peak 140 N·m, max speed 76 rpm (7.959 rad/s); effort = peak. Use <= 80% in training (see README) -->
+        <limit effort="140.0" velocity="7.9587" />
+    </joint>
+    <joint name="L_knee_pitch_spring_joint" type="continuous">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <parent link="L_knee_spring_1" />
+        <child link="L_shin_1" />
+        <axis xyz="0 1 0" />
+        <!-- PASSIVE spring (series elastic), no motor. stiffness ~63.0 N·m/deg = 3609.6 N·m/rad, randomise 60-70 N·m/deg (3437.7-4010.7 N·m/rad). Not a standard URDF field: set it as the joint drive stiffness (target 0) in the simulator. See README / robot_params.yaml -->
+        <dynamics damping="0.0" friction="0.0" />
+    </joint>
+    <joint name="L_ankle_pitch_joint" type="continuous">
+        <origin xyz="-0.0003999999999999915 0.015999999999999997 -0.3057" rpy="0 0 0" />
+        <parent link="L_shin_1" />
+        <child link="L_ankle_pitch_1" />
+        <axis xyz="0 1 0" />
+        <!-- actuated: nominal 8 N·m, peak 22 N·m, max speed 260 rpm (27.227 rad/s); effort = peak. Use <= 80% in training (see README) -->
+        <limit effort="22.0" velocity="27.2271" />
+    </joint>
+    <joint name="R_hip_pitch_mount" type="fixed">
+        <origin xyz="0.1444 0.08085 0.23570000000000002" rpy="0 0 0" />
+        <parent link="base_link" />
+        <child link="R_hip_pitch_1" />
+    </joint>
+    <joint name="R_hip_pitch_joint" type="continuous">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <parent link="R_hip_pitch_1" />
+        <child link="R_hip_pitch_spring_1" />
+        <axis xyz="0 1 0" />
+        <!-- actuated: nominal 50 N·m, peak 140 N·m, max speed 76 rpm (7.959 rad/s); effort = peak. Use <= 80% in training (see README) -->
+        <limit effort="140.0" velocity="7.9587" />
+    </joint>
+    <joint name="R_hip_pitch_spring_joint" type="continuous">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <parent link="R_hip_pitch_spring_1" />
+        <child link="R_hip_roll_yoke_1" />
+        <axis xyz="0 1 0" />
+        <!-- PASSIVE spring (series elastic), no motor. stiffness ~63.0 N·m/deg = 3609.6 N·m/rad, randomise 60-70 N·m/deg (3437.7-4010.7 N·m/rad). Not a standard URDF field: set it as the joint drive stiffness (target 0) in the simulator. See README / robot_params.yaml -->
+        <dynamics damping="0.0" friction="0.0" />
+    </joint>
+    <joint name="R_hip_roll_mount" type="fixed">
+        <origin xyz="0.04560000000000001 0.05199999999999999 -0.085" rpy="0 0 0" />
+        <parent link="R_hip_roll_yoke_1" />
+        <child link="R_hip_roll_1" />
+    </joint>
+    <joint name="R_hip_roll_joint" type="continuous">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <parent link="R_hip_roll_1" />
+        <child link="R_thigh_1" />
+        <axis xyz="-1 0 0" />
+        <!-- actuated: nominal 12 N·m, peak 33 N·m, max speed 154 rpm (16.127 rad/s); effort = peak. Use <= 80% in training (see README) -->
+        <limit effort="33.0" velocity="16.1268" />
+    </joint>
+    <joint name="R_knee_pitch_mount" type="fixed">
+        <origin xyz="-0.04560000000000001 0.01800000000000001 -0.24" rpy="0 0 0" />
+        <parent link="R_thigh_1" />
+        <child link="R_knee_pitch_1" />
+    </joint>
+    <joint name="R_knee_pitch_joint" type="continuous">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <parent link="R_knee_pitch_1" />
+        <child link="R_knee_spring_1" />
+        <axis xyz="0 1 0" />
+        <!-- actuated: nominal 50 N·m, peak 140 N·m, max speed 76 rpm (7.959 rad/s); effort = peak. Use <= 80% in training (see README) -->
+        <limit effort="140.0" velocity="7.9587" />
+    </joint>
+    <joint name="R_knee_pitch_spring_joint" type="continuous">
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <parent link="R_knee_spring_1" />
+        <child link="R_shin_1" />
+        <axis xyz="0 1 0" />
+        <!-- PASSIVE spring (series elastic), no motor. stiffness ~63.0 N·m/deg = 3609.6 N·m/rad, randomise 60-70 N·m/deg (3437.7-4010.7 N·m/rad). Not a standard URDF field: set it as the joint drive stiffness (target 0) in the simulator. See README / robot_params.yaml -->
+        <dynamics damping="0.0" friction="0.0" />
+    </joint>
+    <joint name="R_ankle_pitch_joint" type="continuous">
+        <origin xyz="-0.0003999999999999915 -0.016000000000000014 -0.3057" rpy="0 0 0" />
+        <parent link="R_shin_1" />
+        <child link="R_ankle_pitch_1" />
+        <axis xyz="0 1 0" />
+        <!-- actuated: nominal 8 N·m, peak 22 N·m, max speed 260 rpm (27.227 rad/s); effort = peak. Use <= 80% in training (see README) -->
+        <limit effort="22.0" velocity="27.2271" />
+    </joint>
+    <joint name="L_ankle_roll_joint" type="continuous">
+        <origin xyz="0.036 0.0012880000000000003 0" rpy="0 0 0" />
+        <parent link="L_ankle_pitch_1" />
+        <child link="L_foot_1" />
+        <axis xyz="1 0 0" />
+        <!-- actuated: nominal 8 N·m, peak 22 N·m, max speed 260 rpm (27.227 rad/s); effort = peak. Use <= 80% in training (see README) -->
+        <limit effort="22.0" velocity="27.2271" />
+    </joint>
+    <joint name="R_ankle_roll_joint" type="continuous">
+        <origin xyz="0.036 -0.0012880000000000003 0" rpy="0 0 0" />
+        <parent link="R_ankle_pitch_1" />
+        <child link="R_foot_1" />
+        <axis xyz="-1 0 0" />
+        <!-- actuated: nominal 8 N·m, peak 22 N·m, max speed 260 rpm (27.227 rad/s); effort = peak. Use <= 80% in training (see README) -->
+        <limit effort="22.0" velocity="27.2271" />
+    </joint>
+</robot>

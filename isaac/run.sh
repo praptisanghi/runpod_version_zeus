@@ -10,8 +10,9 @@
 #   bash isaac/run.sh stop      stop training (resume later with: train)
 #   bash isaac/run.sh play      walking verdict + MP4 video (no window)
 #   bash isaac/run.sh watch     watch the trained robots walk in a window (desktop pods)
+#   bash isaac/run.sh export    trained policy -> folder + zip for the robot (run_policy.py)
 #   bash isaac/run.sh zip       pack results into isaac_results.zip for download
-#   bash isaac/run.sh send      send results to your PC with a one-time code (send video: newest MP4)
+#   bash isaac/run.sh send      send results to your PC with a one-time code (send video / send policy)
 #   bash isaac/run.sh doctor    print everything needed to diagnose a problem
 #
 # Nothing to source or activate first: this script does it.
@@ -61,7 +62,10 @@ need_display() {
   fi
 }
 
-latest_ckpt() { ls -t isaac/logs/*/*/model_*.pt 2>/dev/null | grep -v "_smoke/" | head -1; }
+# logs of the active robot only (isaac/logs/<urdf name>_walk), smoke runs excluded
+ROBOT=$(sed -n 's/^URDF *= *"\(.*\)".*/\1/p' isaac/zeus_lab/robot_settings.py); ROBOT=$(basename "${ROBOT%.*}")
+EXP=isaac/logs/${ROBOT}_walk
+latest_ckpt() { ls -t "$EXP"/*/model_*.pt 2>/dev/null | grep -v "_smoke/" | head -1; }
 
 cmd=${1:-help}; shift || true
 case "$cmd" in
@@ -81,11 +85,11 @@ case "$cmd" in
   smoke)
     need_env
     if p=$(training_pid); then bad "full training is running (pid $p); smoke is not needed"; next status; exit 0; fi
-    rm -rf isaac/logs/*/*_smoke
+    rm -rf "$EXP"/*_smoke
     "$PY" isaac/train.py --headless --num_envs 256 --max_iterations 10 --run_name smoke 2>&1 | tee isaac_smoke.log \
       | grep -E "Learning iteration|Mean reward|\[train\]|Error|Traceback"
-    if ls isaac/logs/*/*_smoke/model_*.pt >/dev/null 2>&1 && grep -q "\[train\] done" isaac_smoke.log; then
-      rm -rf isaac/logs/*/*_smoke
+    if ls "$EXP"/*_smoke/model_*.pt >/dev/null 2>&1 && grep -q "\[train\] done" isaac_smoke.log; then
+      rm -rf "$EXP"/*_smoke
       ok "smoke PASS (training loop works)"; next train
     else bad "smoke FAILED: send isaac_smoke.log (or a screenshot)"; exit 1; fi
     ;;
@@ -125,6 +129,13 @@ case "$cmd" in
     [ -n "$(latest_ckpt)" ] || { bad "no checkpoint yet: train first"; next train; exit 1; }
     "$PY" isaac/play.py --num_envs 16 --vx "${1:-0.3}" --seconds "${2:-60}" 2>&1 | grep -E "^\[play\]|Error|Traceback"
     ;;
+  export)
+    need_env
+    [ -n "$(latest_ckpt)" ] || { bad "no checkpoint yet: train first"; next train; exit 1; }
+    "$PY" isaac/export_policy.py "$@" 2>&1 | tee isaac_export.log
+    if grep -q "^\[export\] PASS" isaac_export.log; then ok "export PASS: this folder/zip is what runs on the robot"; next "send policy   (to your PC)"
+    else bad "export FAILED: send isaac_export.log"; exit 1; fi
+    ;;
   zip)
     [ -d isaac/logs ] || { bad "nothing to pack yet (no isaac/logs): train first"; next train; exit 1; }
     "${PY:-python3}" -m zipfile -c isaac_results.zip isaac/logs 2>/dev/null || python3 -m zipfile -c isaac_results.zip isaac/logs
@@ -134,6 +145,7 @@ case "$cmd" in
     bash "$REPO/send.sh" "${1:-isaac}"
     ;;
   doctor)
+    echo "== robot: $ROBOT   logs: $EXP"
     echo "== repo:  $REPO  commit $(git rev-parse --short HEAD 2>/dev/null)  root $ROOT"
     echo "== gpu:   $(nvidia-smi --query-gpu=name,driver_version,memory.used,memory.total --format=csv,noheader 2>&1)"
     echo "== libGLX_nvidia: $(ldconfig -p | grep -c libGLX_nvidia.so.0) found   DISPLAY=${DISPLAY:-none}   X sockets: $(ls /tmp/.X11-unix 2>/dev/null | tr '\n' ' ')"
@@ -152,12 +164,12 @@ except Exception as e: print("== rsl_rl runners import: FAIL", e)
 PYEOF
     fi
     if p=$(training_pid); then echo "== training: running (pid $p)"; else echo "== training: not running"; fi
-    for f in isaac_setup.log isaac_check.log isaac_smoke.log isaac_train.log isaac_play.log; do
+    for f in isaac_setup.log isaac_check.log isaac_smoke.log isaac_train.log isaac_play.log isaac_export.log; do
       [ -f "$f" ] && { echo "== last error lines in $f:"; grep -E "Error|error:|Traceback|FAIL|STOP" "$f" | tail -4; }
     done
     echo "== send a screenshot of all of this"
     ;;
   *)
-    sed -n 2,15p "$0" | sed 's/^# \{0,1\}//'
+    sed -n 2,16p "$0" | sed 's/^# \{0,1\}//'
     ;;
 esac
