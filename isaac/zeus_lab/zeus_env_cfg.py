@@ -14,6 +14,16 @@ from . import robot_settings as R
 from .asset import JOINT_NAMES, ROBOT_CFG
 
 
+# per-robot overrides of the reward settings below (robot_settings.REWARDS = {"rew_...": w, ...})
+_RW = dict(getattr(R, "REWARDS", {}))
+_KNOWN = set()
+
+
+def _w(name, default):
+    _KNOWN.add(name)
+    return _RW.get(name, default)
+
+
 @configclass
 class ZeusWalkEnvCfg(DirectRLEnvCfg):
     # ---- timing: physics 200 Hz, policy 50 Hz (MuJoCo reference: policy 50 Hz) ----
@@ -70,33 +80,32 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
     min_upright = 0.6             # cos(tilt) below this = fallen (reference env: 0.6)
 
     # ---- reward weights (x step_dt, as in Isaac Lab's manager-based tasks) ----
-    rew_track_lin_vel = 1.5
-    rew_track_ang_vel = 0.75
-    rew_lin_vel_z = -0.5
-    rew_ang_vel_xy = -0.05
-    rew_orientation = -1.0
-    rew_torque = -1.0e-5
-    rew_joint_acc = -1.25e-7
-    rew_action_rate = -0.01
-    rew_feet_air_time = 1.0
-    feet_air_time_threshold = 0.4
-    rew_feet_slide = -0.25
-    rew_hip_roll_dev = -0.2
-    rew_joint_limits = -1.0
-    rew_termination = -200.0
-    track_std = 0.5               # tracking reward = exp(-err^2 / std^2)
+    rew_track_lin_vel = _w("rew_track_lin_vel", 1.5)
+    rew_track_ang_vel = _w("rew_track_ang_vel", 0.75)
+    rew_lin_vel_z = _w("rew_lin_vel_z", -0.5)
+    rew_ang_vel_xy = _w("rew_ang_vel_xy", -0.05)
+    rew_orientation = _w("rew_orientation", -1.0)
+    rew_torque = _w("rew_torque", -1.0e-5)
+    rew_joint_acc = _w("rew_joint_acc", -1.25e-7)
+    rew_action_rate = _w("rew_action_rate", -0.01)
+    rew_feet_air_time = _w("rew_feet_air_time", 1.0)
+    feet_air_time_threshold = _w("feet_air_time_threshold", 0.4)
+    rew_feet_slide = _w("rew_feet_slide", -0.25)
+    rew_hip_roll_dev = _w("rew_hip_roll_dev", -0.2)
+    rew_joint_limits = _w("rew_joint_limits", -1.0)
+    rew_termination = _w("rew_termination", -200.0)
+    track_std = _w("track_std", 0.5)               # tracking reward = exp(-err^2 / std^2)
 
     # ---- gait shaping (off by default; robot_settings.REWARDS switches them on) ----
-    rew_feet_clearance = 0.0      # swing foot up to feet_clearance_target above the stance foot
-    feet_clearance_target = 0.08  # m
-    rew_gait_phase = 0.0          # feet follow the gait clock: left stance 1st half, right 2nd half
-    rew_knee_straight = 0.0       # penalty: knee straighter than knee_bent_min (sign: KNEE_FLEX_SIGN)
-    knee_bent_min = 0.15          # rad of bend the knee should keep
-    knee_flex_sign = -1.0         # -1: knee bends towards negative angles
+    rew_feet_clearance = _w("rew_feet_clearance", 0.0)      # swing foot up to feet_clearance_target above the stance foot
+    feet_clearance_target = _w("feet_clearance_target", 0.08)  # m
+    rew_gait_phase = _w("rew_gait_phase", 0.0)          # feet follow the gait clock: left stance 1st half, right 2nd half
+    rew_knee_straight = _w("rew_knee_straight", 0.0)       # penalty: knee straighter than knee_bent_min (sign: KNEE_FLEX_SIGN)
+    knee_bent_min = _w("knee_bent_min", 0.15)          # rad of bend the knee should keep
+    knee_flex_sign = _w("knee_flex_sign", -1.0)         # -1: knee bends towards negative angles
 
 
-# per-robot overrides of any value above (robot_settings.REWARDS = {"rew_...": w, ...})
-for _k, _v in dict(getattr(R, "REWARDS", {})).items():
-    if not hasattr(ZeusWalkEnvCfg, _k):
-        raise AttributeError(f"[robot] REWARDS: no setting {_k!r} in ZeusWalkEnvCfg")
-    setattr(ZeusWalkEnvCfg, _k, _v)
+
+_bad = set(_RW) - _KNOWN
+if _bad:
+    raise AttributeError(f"[robot] REWARDS: unknown settings {sorted(_bad)} (see zeus_env_cfg.py)")
