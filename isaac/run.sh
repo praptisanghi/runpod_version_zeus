@@ -122,7 +122,13 @@ case "$cmd" in
     need_env
     [ -n "$(latest_ckpt)" ] || { bad "no checkpoint yet: train first"; next train; exit 1; }
     "$PY" isaac/play.py --headless --video --vx "${1:-0.3}" 2>&1 | tee isaac_play.log | grep -E "^\[play\]|Error|Traceback"
-    grep -q "WALKING\|not walking" isaac_play.log && ok "video: isaac/logs/*/<run>/videos/"; next "send video   (to your PC)"
+    if grep -q "WALKING\|not walking" isaac_play.log; then ok "video: isaac/logs/*/<run>/videos/"; next "send video   (to your PC)"
+    else
+      # rendering can crash (segfault) on some pods: measure without the camera
+      echo "[zeus] video run crashed; measuring again without video"
+      "$PY" isaac/play.py --headless --vx "${1:-0.3}" 2>&1 | tee isaac_play.log | grep -E "^\[play\]|Error|Traceback"
+      grep -q "WALKING\|not walking" isaac_play.log || { bad "play FAILED: send isaac_play.log"; exit 1; }
+    fi
     ;;
   watch)
     need_env; need_display
