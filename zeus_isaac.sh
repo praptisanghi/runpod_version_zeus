@@ -76,7 +76,7 @@ pipeline() {
   say "5/6 walking test + video"
   $RUN play 0.3 || fail play
   $RUN play 0.5 || true
-  grep -h "^\[play\] v_cmd" isaac_play.log
+  grep -hE "^\[play\] (v_cmd|gait)" isaac_play.log
   say "6/6 export the policy for the robot (Raspberry Pi)"
   $RUN export || fail export
   say "DONE"
@@ -108,7 +108,7 @@ case "$cmd" in
     [ -f "$STATE/failed" ] && echo -e "\033[1;31m  FAILED at: $(cat "$STATE/failed")  -> bash zeus_isaac.sh doctor\033[0m"
     echo "  training: iteration $(last_iter) of $ITERS"
     [ -f isaac_train.log ] && grep -E "Mean episode length|Episode_Reward/track_lin_vel" isaac_train.log | tail -2
-    [ -f isaac_play.log ] && grep -h "^\[play\] v_cmd" isaac_play.log
+    [ -f isaac_play.log ] && grep -hE "^\[play\] (v_cmd|gait)" isaac_play.log
     echo "  good signs: Mean episode length -> 1000, track_lin_vel -> ~1.4, play -> WALKING"
     ;;
   log)   tail -n 40 -f "$LOG" ;;

@@ -102,7 +102,12 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
     rew_gait_phase = _w("rew_gait_phase", 0.0)          # feet follow the gait clock: left stance 1st half, right 2nd half
     rew_knee_straight = _w("rew_knee_straight", 0.0)       # penalty: knee straighter than knee_bent_min (sign: KNEE_FLEX_SIGN)
     knee_bent_min = _w("knee_bent_min", 0.15)          # rad of bend the knee should keep
-    knee_flex_sign = _w("knee_flex_sign", -1.0)         # -1: knee bends towards negative angles
+    knee_flex_sign = _w("knee_flex_sign", -1.0)
+    rew_flight = _w("rew_flight", 0.0)                # penalty: both feet in the air (hopping/running)
+    rew_swing_high = _w("rew_swing_high", 0.0)        # penalty per m of swing foot above swing_height_max
+    swing_height_max = _w("swing_height_max", 0.12)   # m above the stance foot
+    rew_feet_width = _w("rew_feet_width", 0.0)        # penalty per m of feet closer than feet_width_min
+    feet_width_min = _w("feet_width_min", 0.18)       # m, sideways, in the body's heading frame         # -1: knee bends towards negative angles
 
 
 

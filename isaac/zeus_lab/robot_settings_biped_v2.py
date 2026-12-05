@@ -87,6 +87,13 @@ REWARDS = {
     "rew_gait_phase": 0.5,                                      # alternate feet with the 0.8 s clock
     "rew_knee_straight": -2.0, "knee_bent_min": 0.15,           # keep >= 0.15 rad of knee bend
     "knee_flex_sign": -1.0,                                     # this knee bends to negative angles
-    "rew_hip_roll_dev": -0.5,                                   # hip + ankle roll near 0 (legs under hips)
+    "rew_hip_roll_dev": -1.0,                                   # hip + ankle roll near 0 (legs under hips)
     "rew_orientation": -2.0,                                    # less rocking of the body
+    # round 3 (round 2 hopped 21 % of the time, lifted feet 22 cm, crossed the legs: feet 9 cm apart)
+    "rew_flight": -1.5,                                         # never both feet in the air
+    "feet_air_time_threshold": 0.3,                             # (was 0.4 = half the 0.8 s period:
+                                                                #  no double support -> hopping)
+    "rew_swing_high": -10.0, "swing_height_max": 0.12,          # no steps higher than 12 cm
+    "rew_feet_width": -10.0, "feet_width_min": 0.18,            # feet >= 18 cm apart (stance: 25 cm)
+    "rew_action_rate": -0.02,                                   # smoother motion
 }

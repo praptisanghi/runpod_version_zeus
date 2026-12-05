@@ -87,13 +87,33 @@ def main():
     fell = torch.zeros(u.num_envs, dtype=torch.bool, device=u.device)
     vx_sum = torch.zeros(u.num_envs, device=u.device)
     alive_steps = torch.zeros(u.num_envs, device=u.device)
-    for _ in range(steps):
+    # gait report (after the first second): flight, swing height, feet width, knee bend
+    g = {"n": 0, "flight": 0.0, "swing": 0.0, "width": 0.0, "width_min": 9.0, "knee": 0.0}
+    knee_ids = [u._joint_ids[i] for i in u._knee_ids]
+    for step_i in range(steps):
         with torch.inference_mode():
             obs, _, dones, _ = env.step(policy(obs))
         alive = ~fell
         vx_sum += u.robot.data.root_lin_vel_b[:, 0] * alive
         alive_steps += alive
         fell |= dones.bool() & u.reset_terminated
+        if step_i * u.step_dt > 1.0:
+            d = u.robot.data
+            ok = ~fell
+            if ok.any():
+                contact = u.contact_sensor.data.current_contact_time[:, u._feet_sensor_ids] > 0.0
+                fz = d.body_pos_w[:, u._feet_body_ids, 2]
+                qw, qx, qy, qz = d.root_quat_w.unbind(-1)
+                yaw = torch.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+                dxy = d.body_pos_w[:, u._feet_body_ids[0], :2] - d.body_pos_w[:, u._feet_body_ids[1], :2]
+                width = -torch.sin(yaw) * dxy[:, 0] + torch.cos(yaw) * dxy[:, 1]
+                g["n"] += 1
+                g["flight"] += (contact.sum(dim=1) == 0)[ok].float().mean().item()
+                g["swing"] += (fz.max(dim=1)[0] - fz.min(dim=1)[0])[ok].mean().item()
+                g["width"] += width[ok].mean().item()
+                g["width_min"] = min(g["width_min"], width[ok].min().item())
+                if knee_ids:
+                    g["knee"] += d.joint_pos[:, knee_ids][ok].abs().mean().item()
         if args.record:
             d = u.robot.data
             rec["t"].append(len(rec["t"]) * u.step_dt)
@@ -107,6 +127,15 @@ def main():
            "fell": n_fell, "seconds": args.seconds, "walking": walking}
     print(f"[play] v_cmd {args.vx:.2f} m/s: mean forward speed {vx:+.3f} m/s, "
           f"{n_fell}/{u.num_envs} fell in {args.seconds:.0f} s -> {'WALKING' if walking else 'not walking yet'}")
+    n = max(g["n"], 1)
+    gait = {"both_feet_in_air_pct": round(100 * g["flight"] / n, 1), "foot_height_diff_cm": round(100 * g["swing"] / n, 1),
+            "feet_width_cm": round(100 * g["width"] / n, 1), "feet_width_min_cm": round(100 * g["width_min"], 1),
+            "knee_bend_rad": round(g["knee"] / n, 2)}
+    res["gait"] = gait
+    print(f"[play] gait: both feet in the air {gait['both_feet_in_air_pct']} % (good < 5), "
+          f"foot height difference {gait['foot_height_diff_cm']} cm (good 4-10), "
+          f"feet apart {gait['feet_width_cm']} cm (min {gait['feet_width_min_cm']}; good >= 15), "
+          f"knee bend {gait['knee_bend_rad']} rad", flush=True)
     with open(os.path.join(os.path.dirname(ckpt), f"play_{it}_vx{args.vx}.json"), "w") as f:
         json.dump(res, f, indent=1)
     if args.video:

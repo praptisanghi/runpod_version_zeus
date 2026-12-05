@@ -126,7 +126,7 @@ case "$cmd" in
     else
       # rendering can crash (segfault) on some pods: measure without the camera
       echo "[zeus] video run crashed; measuring again without video"
-      "$PY" isaac/play.py --headless --vx "${1:-0.3}" 2>&1 | tee isaac_play.log | grep -E "^\[play\]|Error|Traceback"
+      "$PY" isaac/play.py --headless --vx "${1:-0.3}" --record "motion_vx${1:-0.3}.npz" 2>&1 | tee isaac_play.log | grep -E "^\[play\]|Error|Traceback"
       grep -q "WALKING\|not walking" isaac_play.log || { bad "play FAILED: send isaac_play.log"; exit 1; }
     fi
     ;;

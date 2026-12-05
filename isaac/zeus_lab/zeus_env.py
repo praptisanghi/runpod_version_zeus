@@ -72,7 +72,8 @@ class ZeusWalkEnv(DirectRLEnv):
         self._reward_names = [
             "track_lin_vel", "track_ang_vel", "lin_vel_z", "ang_vel_xy", "orientation", "torque",
             "joint_acc", "action_rate", "feet_air_time", "feet_slide", "hip_roll_dev",
-            "joint_limits", "termination", "feet_clearance", "gait_phase", "knee_straight"]
+            "joint_limits", "termination", "feet_clearance", "gait_phase", "knee_straight",
+            "flight", "swing_high", "feet_width"]
         self._episode_sums = {k: torch.zeros(n, device=dev) for k in self._reward_names}
 
     # ------------------------------------------------------------------ scene
@@ -163,6 +164,15 @@ class ZeusWalkEnv(DirectRLEnv):
         # knees kept bent: penalty for less than knee_bent_min of bend
         bend = c.knee_flex_sign * q[:, self._knee_ids]
         knee_straight = torch.sum((c.knee_bent_min - bend).clamp(min=0.0), dim=1)
+        # no flight phase, no needlessly high steps
+        flight = (torch.sum(in_contact.int(), dim=1) == 0).float()
+        swing_high = torch.sum((fz - fz.min(dim=1, keepdim=True)[0] - c.swing_height_max).clamp(min=0.0), dim=1)
+        # feet apart sideways (heading frame): left foot minus right foot along the body's y axis
+        qw, qx, qy, qz = d.root_quat_w.unbind(-1)
+        yaw = torch.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+        dxy = d.body_pos_w[:, self._feet_body_ids[0], :2] - d.body_pos_w[:, self._feet_body_ids[1], :2]
+        width = -torch.sin(yaw) * dxy[:, 0] + torch.cos(yaw) * dxy[:, 1]
+        feet_width = (c.feet_width_min - width).clamp(min=0.0)
 
         terms = {
             "track_lin_vel": c.rew_track_lin_vel * torch.exp(-lin_err / c.track_std ** 2),
@@ -181,6 +191,9 @@ class ZeusWalkEnv(DirectRLEnv):
             "feet_clearance": c.rew_feet_clearance * clearance,
             "gait_phase": c.rew_gait_phase * phase_match,
             "knee_straight": c.rew_knee_straight * knee_straight,
+            "flight": c.rew_flight * flight * moving,
+            "swing_high": c.rew_swing_high * swing_high,
+            "feet_width": c.rew_feet_width * feet_width,
         }
         reward = torch.zeros(self.num_envs, device=self.device)
         for k, v in terms.items():
