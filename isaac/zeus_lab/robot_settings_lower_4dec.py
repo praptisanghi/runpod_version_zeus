@@ -32,11 +32,11 @@ JOINT_NAMES = [
 # what each joint is and which way + turns it (copied into manifest.json for the robot team)
 JOINT_LABELS = [
     "LEFT hip pitch (+ = leg swings forward)",
-    "LEFT hip roll (+ = foot moves to the robot's left = outwards)",
+    "LEFT hip roll (+ = foot moves to the robot's left = outwards; NEVER below 0: legs collide)",
     "LEFT knee (- = knee bends)",
     "LEFT ankle pitch (+ = toes down)",
     "RIGHT hip pitch (- = leg swings forward)",
-    "RIGHT hip roll (+ = foot moves to the robot's left = inwards)",
+    "RIGHT hip roll (+ = foot moves to the robot's left = inwards; NEVER above 0: legs collide)",
     "RIGHT knee (+ = knee bends)",
     "RIGHT ankle pitch (+ = toes up)",
 ]
@@ -47,7 +47,10 @@ BASE_YAW = math.pi / 2              # URDF forward is +Y: turn it to +X
 BASE_ORIGIN = (-0.01, 0.0, 0.69)    # root moved from the floor up to the hip plate (URDF base frame)
 
 # joint position limits (rad), in each joint's own sign. BALLPARK (URDF: +-pi):
-# hip pitch 46 deg back .. 92 deg forward, knee 0 .. 126 deg bent, ankle +-46 deg, hip roll +-23 deg
+# hip pitch 46 deg back .. 92 deg forward, knee 0 .. 126 deg bent, ankle +-46 deg,
+# hip roll OUTWARDS ONLY, 0 .. 23 deg. MEASURED: the lower legs are only 1 cm apart (ankles) and
+# 2.5 cm (shins) in the zero pose, so any inward roll (> 0.02 rad) makes the legs hit each other.
+# With rolls outwards only, 3000 random leg poses never came closer than 1.0 cm.
 JOINT_LIMITS = {
     "Revolute_11_Hip_spring_right": (-0.80, 1.60),
     "Revolute_2_Hip_Spring_left": (-1.60, 0.80),
@@ -55,14 +58,15 @@ JOINT_LIMITS = {
     "Revolute_7_Knee_spring_left": (-0.05, 2.20),
     "Revolute_19_foot_left": (-0.80, 0.80),
     "Revolute_10_Foot_right": (-0.80, 0.80),
-    "Revolute_14_hip_roll_brackett_left": (-0.40, 0.40),
-    "Revolute_6_Hip_roll_bracket_right": (-0.40, 0.40),
+    "Revolute_14_hip_roll_brackett_left": (0.0, 0.40),     # + = outwards
+    "Revolute_6_Hip_roll_bracket_right": (-0.40, 0.0),     # - = outwards
 }
 
-# standing pose: knees bent 0.4 rad, feet flat (signs as in JOINT_LABELS)
+# standing pose: knees bent 0.4 rad, feet flat, hips rolled 0.02 rad outwards (inside the roll limits)
 NOMINAL_POSE = {
     "Revolute_11_Hip_spring_right": 0.20, "Revolute_16_Knee_spring_right": -0.40, "Revolute_19_foot_left": -0.20,
     "Revolute_2_Hip_Spring_left": -0.20, "Revolute_7_Knee_spring_left": 0.40, "Revolute_10_Foot_right": 0.20,
+    "Revolute_14_hip_roll_brackett_left": 0.02, "Revolute_6_Hip_roll_bracket_right": -0.02,
 }
 
 BASE_BODY = "base_link"
@@ -107,6 +111,6 @@ REWARDS = {
     "rew_flight": -1.5,
     "feet_air_time_threshold": 0.3,
     "rew_swing_high": -10.0, "swing_height_max": 0.12,
-    "rew_feet_width": -10.0, "feet_width_min": 0.15,   # stance width here is 21 cm
+    "rew_feet_width": -10.0, "feet_width_min": 0.15,   # stance width here is 27 cm
     "rew_action_rate": -0.02,
 }

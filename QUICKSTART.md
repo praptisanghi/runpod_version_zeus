@@ -307,6 +307,7 @@ Command speeds and reward weights: `isaac/zeus_lab/zeus_env_cfg.py`. Train from 
 | Isaac: `expected 2 feet` / contact sensor finds no bodies | in `isaac/zeus_lab/zeus_env_cfg.py` set `contact_sensor` `prim_path` to `"/World/envs/env_.*/Robot/.*/.*"` |
 | any Isaac step says FAILED | `bash isaac/run.sh doctor`, send a screenshot of it and of the failed step |
 | Training runs but it never walks | send the log and a `play.py`/`--video` MP4 |
+| The video shows the legs passing through each other | the simulator has leg-vs-leg collision off; limit the hip roll so the legs can't move inwards (`JOINT_LIMITS`), retrain from scratch. `isaac/render_motion.py` prints `legs closest ... cm` for every recording |
 
 Private repo? Clone with a read-only token:
 `git clone https://<TOKEN>@github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl`

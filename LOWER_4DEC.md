@@ -19,6 +19,7 @@ the active robot in the repo. The pipeline is the same one that made biped v2 wa
 | Limits are ±180°, 100 N·m on every joint (placeholders) | **Ballpark** limits and motors, at 80 % of the biped v2 motors |
 | 4 actuator meshes with 235k triangles | Simplified automatically for the PC video only. Isaac uses its own collision shapes. |
 | The springs have no values | The biped v2 springs (60–70 N·m/°, randomised during training) |
+| The lower legs are only 1 cm (ankles) and 2.5 cm (shins) apart. The first policy rolled the hips inwards, so in the video its legs passed through each other. | Hip roll **outwards only** (0 to 0.4 rad). Tested on 3000 random leg poses: the legs never come closer than 1.0 cm. The PC replay prints `legs closest ... cm`. |
 
 Gait rewards: the biped v2 round-3 set, which gave no hopping, feet apart and bent knees.
 

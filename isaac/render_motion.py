@@ -104,6 +104,47 @@ def quat_mul(a, b):
                      w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2])
 
 
+def leg_gap_report(model, data, pose, steps):
+    """Closest distance between the two legs over the recording (the simulator has leg-vs-leg
+    collision off, so a policy can pass one leg through the other; a real robot cannot)."""
+    import mujoco
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("rs", os.path.join(HERE, "zeus_lab", "robot_settings.py"))
+        R = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(R)
+        feet = [mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, n) for n in R.FEET]
+    except Exception:
+        return
+    if len(feet) != 2 or min(feet) < 0:
+        return
+
+    def chain(b):
+        out = []
+        while b > 0:
+            out.append(b)
+            b = model.body_parentid[b]
+        return out
+    cl, cr = chain(feet[0]), chain(feet[1])
+    common = set(cl) & set(cr)
+    legs = [{b for b in c if b not in common} for c in (cl, cr)]
+    # the link right below the common body is bolted to the hip plate: leave it out
+    legs = [s - {c[len(s) - 1]} if len(s) > 1 else s for s, c in zip(legs, (cl, cr))]
+    gl, gr = ([g for g in range(model.ngeom) if model.geom_bodyid[g] in s and model.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH]
+              for s in legs)
+    if not gl or not gr:
+        return
+    ft = np.zeros(6)
+    gaps = []
+    for i in range(0, steps, 2):
+        pose(i)
+        gaps.append(min(mujoco.mj_geomDistance(model, data, a, b, 0.2, ft) for a in gl for b in gr))
+    gaps = np.array(gaps)
+    bad = 100 * (gaps < 0).mean()
+    print(f"[render] legs closest {gaps.min() * 100:+.1f} cm, overlapping in {bad:.0f} % of frames -> "
+          + ("OK, legs never touch" if bad == 0 else "LEGS PASS THROUGH EACH OTHER"))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("motion")
@@ -141,6 +182,8 @@ def main():
         data.qpos[3:7] = q
         data.qpos[adr] = rec["q"][i]
         mujoco.mj_kinematics(model, data)
+
+    leg_gap_report(model, data, pose, steps)
 
     cam = mujoco.MjvCamera()
     cam.type = mujoco.mjtCamera.mjCAMERA_FREE

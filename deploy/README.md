@@ -104,6 +104,8 @@ commands it was trained for are `vx` 0 to 0.5 m/s and `wz` ±0.3 rad/s. Start sl
 These values were not measured. Tell the trainer if they are wrong, and they will retrain.
 
 - **Joint limits:** hip pitch 46° back to 92° forward, knee 0–126° bent, ankle pitch ±46°, roll ±23°
-  (`target_min`/`target_max` in `manifest.json`, in each joint's own sign).
+  (`target_min`/`target_max` in `manifest.json`, in each joint's own sign). On Lower_4Dec the hip
+  roll goes **outwards only** (0–23°): its lower legs are 1 cm apart, so any inward roll makes them hit
+  each other. Set the same limit in the motor drivers.
 - **PD gains:** kp/kd as in `manifest.json`.
 - **Spring damping:** 0.5–5 N·m·s/rad.
