@@ -82,6 +82,22 @@ class ZeusWalkEnv(DirectRLEnv):
             "flight", "swing_high", "feet_width"]
         self._episode_sums = {k: torch.zeros(n, device=dev) for k in self._reward_names}
 
+        # CaT: constraints as terminations (see zeus_env_cfg.py)
+        self._raw_actions = torch.zeros(n, nj, device=dev)
+        self._cat_on = bool(self.cfg.cat_enable)
+        self._cat_p = {k: float(v) for k, v in dict(self.cfg.cat_p_max).items()}
+        bad = set(self._cat_p) - {"torque", "joint_vel", "joint_pos", "action"}
+        assert not bad, f"cat_p_max: unknown constraints {bad}"
+        self._cat_tau = torch.tensor(self.cfg.cat_tau_max, dtype=torch.float, device=dev)
+        self._cat_vel = torch.tensor(self.cfg.cat_vel_max, dtype=torch.float, device=dev)
+        self._cat_cmax = {k: torch.full((nj,), 1e-3, device=dev) for k in self._cat_p}
+        self._cat_viol = {k: torch.zeros(n, device=dev) for k in self._cat_p}
+        self._cat_died = torch.zeros(n, dtype=torch.bool, device=dev)
+        self._cat_steps = 0                       # env steps so far (for the p_max ramp)
+        if self._cat_on:
+            print(f"[zeus] CaT on: p_max {self._cat_p}, torque <= {self.cfg.cat_torque_frac} x "
+                  f"{self._cat_tau.tolist()}, joint speed <= {self._cat_vel.tolist()}")
+
     # ------------------------------------------------------------------ scene
     def _setup_scene(self):
         self.robot = Articulation(self.cfg.robot)
@@ -102,6 +118,7 @@ class ZeusWalkEnv(DirectRLEnv):
         due = (self.episode_length_buf % self._resample_steps == 0).nonzero(as_tuple=False).squeeze(-1)
         if due.numel() > 0:
             self._resample_commands(due)
+        self._raw_actions = actions.detach().clone()
         self._actions = torch.clamp(actions, -1.0, 1.0)
         t = self._default_q + self.cfg.action_scale * self._actions
         self._targets = torch.max(torch.min(t, self._q_hi), self._q_lo)
@@ -218,7 +235,37 @@ class ZeusWalkEnv(DirectRLEnv):
         if self._base_sensor_ids is not None:
             f = self.contact_sensor.data.net_forces_w_history[:, :, self._base_sensor_ids].norm(dim=-1)
             died |= torch.any(f.max(dim=1)[0] > 1.0, dim=1)
-        return died, time_out
+        self._cat_died = self._cat_terminations(died)
+        return died | self._cat_died, time_out
+
+    def _cat_constraints(self) -> dict[str, torch.Tensor]:
+        """Violation per env and policy joint (0 = inside the limit)."""
+        d = self.robot.data
+        q = d.joint_pos[:, self._joint_ids]
+        dq = d.joint_vel[:, self._joint_ids]
+        tau = d.computed_torque[:, self._joint_ids]          # PD torque asked, before the effort clip
+        return {
+            "torque": (tau.abs() - self.cfg.cat_torque_frac * self._cat_tau).clamp(min=0.0) / self._cat_tau,
+            "joint_vel": (dq.abs() - self._cat_vel).clamp(min=0.0) / self._cat_vel,
+            "joint_pos": (self._q_lo - q).clamp(min=0.0) + (q - self._q_hi).clamp(min=0.0),
+            "action": (self._raw_actions.abs() - 1.0).clamp(min=0.0),
+        }
+
+    def _cat_terminations(self, died: torch.Tensor) -> torch.Tensor:
+        """CaT: end the episode with probability delta = max over constraints and joints."""
+        if not self._cat_on:
+            return torch.zeros_like(died)
+        self._cat_steps += 1
+        ramp = min(1.0, self._cat_steps / max(1, int(self.cfg.cat_ramp_steps)))
+        delta = torch.zeros(self.num_envs, device=self.device)
+        for k, c in self._cat_constraints().items():
+            if k not in self._cat_p:
+                continue
+            self._cat_cmax[k] = (0.99 * self._cat_cmax[k] + 0.01 * c.max(dim=0)[0]).clamp(min=1e-3)
+            dk = self._cat_p[k] * ramp * (c / self._cat_cmax[k]).clamp(max=1.0)
+            delta = torch.maximum(delta, dk.max(dim=1)[0])
+            self._cat_viol[k] += (c.max(dim=1)[0] > 0.0).float()
+        return (torch.rand_like(delta) < delta) & ~died
 
     # ------------------------------------------------------------------ reset
     def _resample_commands(self, env_ids: torch.Tensor):
@@ -242,7 +289,12 @@ class ZeusWalkEnv(DirectRLEnv):
         for k, v in self._episode_sums.items():
             log[f"Episode_Reward/{k}"] = torch.mean(v[env_ids]) / self.max_episode_length_s
             v[env_ids] = 0.0
-        log["Episode_Termination/fell"] = torch.count_nonzero(self.reset_terminated[env_ids]).item()
+        log["Episode_Termination/fell"] = torch.count_nonzero(self.reset_terminated[env_ids] & ~self._cat_died[env_ids]).item()
+        log["Episode_Termination/constraint"] = torch.count_nonzero(self._cat_died[env_ids]).item()
+        steps = self.episode_length_buf[env_ids].float().clamp(min=1.0)
+        for k, v in self._cat_viol.items():       # share of steps with the limit broken (any joint)
+            log[f"Episode_Constraint/{k}"] = torch.mean(v[env_ids] / steps).item()
+            v[env_ids] = 0.0
         log["Episode_Termination/time_out"] = torch.count_nonzero(self.reset_time_outs[env_ids]).item()
         self.extras["log"] = log
 

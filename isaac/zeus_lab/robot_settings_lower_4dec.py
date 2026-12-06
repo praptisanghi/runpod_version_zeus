@@ -113,4 +113,7 @@ REWARDS = {
     "rew_swing_high": -10.0, "swing_height_max": 0.12,
     "rew_feet_width": -10.0, "feet_width_min": 0.15,   # stance width here is 27 cm
     "rew_action_rate": -0.02,
+    # CaT (constraints as terminations): the policy must keep the PD torque it asks for under the
+    # motor limit (effort), joint speeds under "velocity", joints inside JOINT_LIMITS and actions in +-1
+    "cat_enable": True,
 }

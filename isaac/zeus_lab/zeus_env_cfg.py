@@ -24,6 +24,19 @@ def _w(name, default):
     return _RW.get(name, default)
 
 
+def _per_joint(key, default):
+    """ACTUATORS value per policy joint (regex match, last group wins, as in asset.py)."""
+    import re
+    out = []
+    for n in JOINT_NAMES:
+        v = default
+        for g in R.ACTUATORS.values():
+            if any(re.fullmatch(p, n) for p in g["joints"]):
+                v = g.get(key, default)
+        out.append(float(v))
+    return out
+
+
 @configclass
 class ZeusWalkEnvCfg(DirectRLEnvCfg):
     # ---- timing: physics 200 Hz, policy 50 Hz (MuJoCo reference: policy 50 Hz) ----
@@ -107,7 +120,20 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
     rew_swing_high = _w("rew_swing_high", 0.0)        # penalty per m of swing foot above swing_height_max
     swing_height_max = _w("swing_height_max", 0.12)   # m above the stance foot
     rew_feet_width = _w("rew_feet_width", 0.0)        # penalty per m of feet closer than feet_width_min
-    feet_width_min = _w("feet_width_min", 0.18)       # m, sideways, in the body's heading frame         # -1: knee bends towards negative angles
+    feet_width_min = _w("feet_width_min", 0.18)       # m, sideways, in the body's heading frame
+
+    # ---- CaT: Constraints as Terminations (Chane-Sane et al. 2024, arXiv 2403.18765) ----
+    # Each step, every constraint violation c >= 0 gives a termination probability
+    #   delta = p_max * min(1, c / c_max)      (c_max: running max of the violation, per joint)
+    # and the episode ends with the largest delta (counts as a termination: no future reward).
+    # Unlike a penalty, it cannot be traded against reward, so the policy learns to stay inside the
+    # limits. p_max ramps up from 0 over cat_ramp_steps env steps (24 per PPO iteration).
+    cat_enable = _w("cat_enable", False)
+    cat_p_max = _w("cat_p_max", {"torque": 0.25, "joint_vel": 0.25, "joint_pos": 0.1, "action": 0.05})
+    cat_torque_frac = _w("cat_torque_frac", 1.0)     # PD torque asked <= frac * effort (effort = 80 % of peak)
+    cat_ramp_steps = _w("cat_ramp_steps", 24 * 300)
+    cat_tau_max = _per_joint("effort", 100.0)          # policy joint order
+    cat_vel_max = _per_joint("velocity", 20.0)         # rad/s
 
 
 

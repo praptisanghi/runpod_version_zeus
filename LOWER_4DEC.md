@@ -23,6 +23,19 @@ the active robot in the repo. The pipeline is the same one that made biped v2 wa
 
 Gait rewards: the biped v2 round-3 set, which gave no hopping, feet apart and bent knees.
 
+**Limits are enforced with CaT (Constraints as Terminations, Chane-Sane et al. 2024).** In training,
+an episode ends at random with a probability that grows with how far a limit is broken. The policy
+can't trade a broken limit for more reward, so it learns to stay inside four limits:
+
+- the PD torque it asks for stays under the motor limit (`effort`);
+- joint speeds stay under `velocity`;
+- joints stay inside `JOINT_LIMITS`;
+- actions stay within ±1, so the policy doesn't swing joints from one end to the other.
+
+The training log shows how often each limit is broken (`Episode_Constraint/...`, shares of steps,
+falling towards 0) and how many episodes CaT ended (`Episode_Termination/constraint`). The walking
+test runs without CaT.
+
 ## A. Your PC: push
 
 ```

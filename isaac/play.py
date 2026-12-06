@@ -65,6 +65,7 @@ def main():
     cfg.cmd_vy = (0.0, 0.0)
     cfg.cmd_wz = (0.0, 0.0)
     cfg.standing_prob = 0.0
+    cfg.cat_enable = False                 # CaT ends episodes at random in training only
     cfg.episode_length_s = args.seconds + 1.0
 
     env = gym.make(zeus_lab.TASK_ID, cfg=cfg, render_mode="rgb_array" if args.video else None)
