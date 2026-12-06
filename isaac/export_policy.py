@@ -138,6 +138,7 @@ def main():
         "layers": len(W), "activation": a.activation,
         "control_dt": dt, "gait_period_s": float(cfg_value("gait_period_s", 0.8)),
         "joint_names": names,
+        "joint_labels": list(getattr(R, "JOINT_LABELS", names)),
         "nominal_pose": [float(R.NOMINAL_POSE.get(n, 0.0)) for n in names],
         "target_min": lo, "target_max": hi,
         "action_scale": float(R.ACTION_SCALE), "action_clip": 1.0,
@@ -151,6 +152,7 @@ def main():
             "0.05 * joint_vel (N) rad/s", "last_action (N)", "sin(2*pi*phase)", "cos(2*pi*phase)"],
         "body_frame": "x forward, y left, z up (the URDF base_link turned by BASE_YAW about z)",
         "base_yaw_vs_urdf": float(getattr(R, "BASE_YAW", 0.0)),
+        "base_origin_in_urdf_base": list(getattr(R, "BASE_ORIGIN", (0.0, 0.0, 0.0))),
         "command_ranges": {"vx": list(cfg_value("cmd_vx", (0.0, 0.5))), "wz": list(cfg_value("cmd_wz", (-0.3, 0.3)))},
         "fall_tilt_cos": float(cfg_value("min_upright", 0.6)),
     }

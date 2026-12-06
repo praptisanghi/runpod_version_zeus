@@ -1,99 +1,112 @@
-"""ROBOT SETTINGS: biped v2 (10 motors + 4 series springs, 13.51 kg). Source: examples/biped_v2/.
+"""ROBOT SETTINGS: Lower_4Dec (8 motors + 4 series springs, 10.28 kg). Source: examples/lower_4dec/.
 
-Make it the active robot:   python isaac/make_robot_settings.py --use biped_v2
-Back to Zeus:               python isaac/make_robot_settings.py --zeus
+Make it the active robot:   python isaac/make_robot_settings.py --use lower_4dec
 
-Every motor number is 80 % of the spec in examples/biped_v2/robot_params.yaml (the "80 % rule").
-Values marked BALLPARK were guessed from the CAD and have not been measured on the robot.
+The URDF has placeholder limits (+-pi, 100 N*m on every joint) and no motor specs. Values marked
+BALLPARK are estimates; replace them with the real numbers and retrain.
 Units: m, rad, N*m, N*m/rad.
 
-Sign conventions (from the URDF; check them on the real robot with deploy/run_policy.py --sensors):
-  * The URDF's base_link points backwards: its -X is the robot's forward. BASE_YAW turns it
-    so that the policy's +X is forward, +Y is the robot's left side and +Z is up.
-  * hip/knee/ankle pitch (+Y axis): + hip = leg swings forward, - knee = knee bends (shin goes
-    back), + ankle = toes up.
-  * hip/ankle roll: mirrored between legs (axis +X on the left leg, -X on the right leg), so the
-    same sign means the same motion on both legs: + = foot moves towards the other leg.
+READ THIS before wiring the robot: the URDF's joint NAMES do not match the legs.
+  Revolute_11_Hip_spring_right is the LEFT hip pitch motor, Revolute_2_Hip_Spring_left the RIGHT
+  one, and so on (see JOINT_LABELS). Several joints turn the opposite way on the right leg.
+  Directions were measured on the URDF by moving each joint (+0.3 rad) and watching the feet.
+Frames: this URDF faces +Y and its base_link origin is at the floor. BASE_YAW turns the base so
+  that +X is forward, BASE_ORIGIN moves the root up into the hip plate.
 """
 import math
 
-URDF = "examples/biped_v2/biped_urdf.urdf"
+URDF = "examples/lower_4dec/Lower_4Dec.urdf"
 
-# joints the policy drives, in policy (action) order
+# joints the policy drives, in policy (action) order: left leg, then right leg
 JOINT_NAMES = [
-    "L_hip_pitch_joint", "L_hip_roll_joint", "L_knee_pitch_joint", "L_ankle_pitch_joint", "L_ankle_roll_joint",
-    "R_hip_pitch_joint", "R_hip_roll_joint", "R_knee_pitch_joint", "R_ankle_pitch_joint", "R_ankle_roll_joint",
+    "Revolute_11_Hip_spring_right",        # left hip pitch
+    "Revolute_14_hip_roll_brackett_left",  # left hip roll
+    "Revolute_16_Knee_spring_right",       # left knee
+    "Revolute_19_foot_left",               # left ankle pitch
+    "Revolute_2_Hip_Spring_left",          # right hip pitch
+    "Revolute_6_Hip_roll_bracket_right",   # right hip roll
+    "Revolute_7_Knee_spring_left",         # right knee
+    "Revolute_10_Foot_right",              # right ankle pitch
 ]
 
-# nothing welded: the springs are simulated (SPRINGS below)
-LOCKED_JOINTS = []
+# what each joint is and which way + turns it (copied into manifest.json for the robot team)
+JOINT_LABELS = [
+    "LEFT hip pitch (+ = leg swings forward)",
+    "LEFT hip roll (+ = foot moves to the robot's left = outwards)",
+    "LEFT knee (- = knee bends)",
+    "LEFT ankle pitch (+ = toes down)",
+    "RIGHT hip pitch (- = leg swings forward)",
+    "RIGHT hip roll (+ = foot moves to the robot's left = inwards)",
+    "RIGHT knee (+ = knee bends)",
+    "RIGHT ankle pitch (+ = toes up)",
+]
 
-# turn the base frame about z (rad) so that +X is the robot's forward; this URDF faces -X
-BASE_YAW = math.pi
+LOCKED_JOINTS = []      # the springs are simulated (SPRINGS below)
 
-# joint position limits (rad), exact names or regexes. BALLPARK: the URDF has none
-# ("continuous"). Replace them with the measured hard stops when you have them.
+BASE_YAW = math.pi / 2              # URDF forward is +Y: turn it to +X
+BASE_ORIGIN = (-0.01, 0.0, 0.69)    # root moved from the floor up to the hip plate (URDF base frame)
+
+# joint position limits (rad), in each joint's own sign. BALLPARK (URDF: +-pi):
+# hip pitch 46 deg back .. 92 deg forward, knee 0 .. 126 deg bent, ankle +-46 deg, hip roll +-23 deg
 JOINT_LIMITS = {
-    ".*_hip_pitch_joint": (-0.80, 1.60),     # -46 .. +92 deg  (+ = leg forward)
-    ".*_hip_roll_joint": (-0.40, 0.40),      # +-23 deg
-    ".*_knee_pitch_joint": (-2.20, 0.05),    # -126 .. +3 deg  (- = knee bends)
-    ".*_ankle_pitch_joint": (-0.80, 0.80),   # +-46 deg        (+ = toes up)
-    ".*_ankle_roll_joint": (-0.40, 0.40),    # +-23 deg
+    "Revolute_11_Hip_spring_right": (-0.80, 1.60),
+    "Revolute_2_Hip_Spring_left": (-1.60, 0.80),
+    "Revolute_16_Knee_spring_right": (-2.20, 0.05),
+    "Revolute_7_Knee_spring_left": (-0.05, 2.20),
+    "Revolute_19_foot_left": (-0.80, 0.80),
+    "Revolute_10_Foot_right": (-0.80, 0.80),
+    "Revolute_14_hip_roll_brackett_left": (-0.40, 0.40),
+    "Revolute_6_Hip_roll_bracket_right": (-0.40, 0.40),
 }
 
-# standing pose (rad), knees slightly bent, feet flat (hip + knee + ankle = 0). Joints not
-# listed are 0. Actions are offsets from this pose.
+# standing pose: knees bent 0.4 rad, feet flat (signs as in JOINT_LABELS)
 NOMINAL_POSE = {
-    "L_hip_pitch_joint": 0.20, "L_knee_pitch_joint": -0.40, "L_ankle_pitch_joint": 0.20,
-    "R_hip_pitch_joint": 0.20, "R_knee_pitch_joint": -0.40, "R_ankle_pitch_joint": 0.20,
+    "Revolute_11_Hip_spring_right": 0.20, "Revolute_16_Knee_spring_right": -0.40, "Revolute_19_foot_left": -0.20,
+    "Revolute_2_Hip_Spring_left": -0.20, "Revolute_7_Knee_spring_left": 0.40, "Revolute_10_Foot_right": 0.20,
 }
 
 BASE_BODY = "base_link"
-FEET = ["L_foot_1", "R_foot_1"]          # [left, right]
+FEET = ["foot_left", "Foot_right"]      # [left, right]
 
-STAND_HEIGHT = 0.45     # base_link origin above the floor on NOMINAL_POSE (CAD: 0.452; check_robot.py measures it)
-FALL_HEIGHT = 0.30      # base below this = fallen
-ACTION_SCALE = 0.5      # rad of joint target per unit action
+STAND_HEIGHT = 0.79     # root (BASE_ORIGIN) above the floor on NOMINAL_POSE (CAD: 0.788)
+FALL_HEIGHT = 0.55
+ACTION_SCALE = 0.5
 
-# a real robot has no sensor for its own speed: train without it (the policy sees IMU + joints)
-OBS_BASE_LIN_VEL = False
-OBS_NOISE = True        # sensor noise in training, so the policy copes with real IMU/encoders
+OBS_BASE_LIN_VEL = False    # a real robot cannot measure its own speed
+OBS_NOISE = True
 
-# motor PD drives. effort / velocity = 80 % of peak torque / max speed.
-# kp, kd, armature: BALLPARK. They must equal the PD gains used on the real motors.
-# Ankles: kp must exceed m*g*h/2 = 13.5*9.81*0.45/2 = 30 N*m/rad or the robot tips over standing.
+# motor PD drives. BALLPARK: no motor specs in the URDF; these are 80 % of the biped v2 motors
+# (hip/knee 140 N*m peak, roll 33, ankle 22). Ankle kp must exceed m*g*h/2 = 10.3*9.81*0.48/2 = 24 (COM 0.48 m up).
+# kp/kd must equal the PD gains on the real motors.
 ACTUATORS = {
-    "hip_knee_pitch": {"joints": [".*_hip_pitch_joint", ".*_knee_pitch_joint"],
+    "hip_knee_pitch": {"joints": ["Revolute_11_Hip_spring_right", "Revolute_2_Hip_Spring_left",
+                                  "Revolute_16_Knee_spring_right", "Revolute_7_Knee_spring_left"],
                        "kp": 80.0, "kd": 3.0, "effort": 112.0, "velocity": 6.367, "armature": 0.5},
-    "hip_roll": {"joints": [".*_hip_roll_joint"],
+    "hip_roll": {"joints": ["Revolute_14_hip_roll_brackett_left", "Revolute_6_Hip_roll_bracket_right"],
                  "kp": 60.0, "kd": 2.5, "effort": 26.4, "velocity": 12.90, "armature": 0.1},
-    "ankle": {"joints": [".*_ankle_pitch_joint", ".*_ankle_roll_joint"],
+    "ankle": {"joints": ["Revolute_19_foot_left", "Revolute_10_Foot_right"],
               "kp": 60.0, "kd": 2.0, "effort": 17.6, "velocity": 21.78, "armature": 0.03},
 }
 
-# passive series springs: a drive with target 0, stiffness k, no motor. k and the damping are
-# drawn anew for every spring at every episode start (README: 60-70 N*m/deg). Damping is not
-# measured yet: BALLPARK range.
+# passive series springs (hip pitch and knee). BALLPARK: biped v2's springs (60-70 N*m/deg).
 SPRINGS = {
-    "joints": [".*_hip_pitch_spring_joint", ".*_knee_pitch_spring_joint"],
-    "stiffness": (3437.7, 4010.7),      # N*m/rad = 60-70 N*m/deg; nominal 3609.6
-    "damping": (0.5, 5.0),              # N*m*s/rad
+    "joints": ["Revolute_12_hip_pitch_bracket_left", "Revolute_3_hip_pitch_bracket_right",
+               "Revolute_17_knee_brackett_left", "Revolute_8_knee_brackett_right"],
+    "stiffness": (3437.7, 4010.7),
+    "damping": (0.5, 5.0),
 }
 
-# gait shaping (first run walked stiff-legged with the knees locked at the +3 deg stop, feet
-# lifted only 5 cm, legs pushed inwards). Names are ZeusWalkEnvCfg settings.
+# gait shaping: the biped v2 round-3 set that walked properly (no hopping, feet apart, bent knees)
 REWARDS = {
-    "rew_feet_clearance": 1.0, "feet_clearance_target": 0.08,   # lift the swing foot ~8 cm
-    "rew_gait_phase": 0.5,                                      # alternate feet with the 0.8 s clock
-    "rew_knee_straight": -2.0, "knee_bent_min": 0.15,           # keep >= 0.15 rad of knee bend
-    "knee_flex_sign": -1.0,                                     # this knee bends to negative angles
-    "rew_hip_roll_dev": -1.0,                                   # hip + ankle roll near 0 (legs under hips)
-    "rew_orientation": -2.0,                                    # less rocking of the body
-    # round 3 (round 2 hopped 21 % of the time, lifted feet 22 cm, crossed the legs: feet 9 cm apart)
-    "rew_flight": -1.5,                                         # never both feet in the air
-    "feet_air_time_threshold": 0.3,                             # (was 0.4 = half the 0.8 s period:
-                                                                #  no double support -> hopping)
-    "rew_swing_high": -10.0, "swing_height_max": 0.12,          # no steps higher than 12 cm
-    "rew_feet_width": -10.0, "feet_width_min": 0.18,            # feet >= 18 cm apart (stance: 25 cm)
-    "rew_action_rate": -0.02,                                   # smoother motion
+    "rew_feet_clearance": 1.0, "feet_clearance_target": 0.08,
+    "rew_gait_phase": 0.5,
+    "rew_knee_straight": -2.0, "knee_bent_min": 0.15,
+    "knee_flex_sign": [-1.0, 1.0],          # left knee bends to -, right knee to +
+    "rew_hip_roll_dev": -1.0,
+    "rew_orientation": -2.0,
+    "rew_flight": -1.5,
+    "feet_air_time_threshold": 0.3,
+    "rew_swing_high": -10.0, "swing_height_max": 0.12,
+    "rew_feet_width": -10.0, "feet_width_min": 0.15,   # stance width here is 21 cm
+    "rew_action_rate": -0.02,
 }

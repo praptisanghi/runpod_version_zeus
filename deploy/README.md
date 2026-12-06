@@ -40,12 +40,10 @@ robot. It needs four methods:
 - `send()`: the target angle of each joint, with `kp` and `kd`.
 - `relax()`: motors limp.
 
-The joint order is in `manifest.json` → `joint_names`:
-
-```
-L_hip_pitch, L_hip_roll, L_knee_pitch, L_ankle_pitch, L_ankle_roll,
-R_hip_pitch, R_hip_roll, R_knee_pitch, R_ankle_pitch, R_ankle_roll
-```
+The joint order is in `manifest.json` → `joint_names`, and `joint_labels` says what each one is
+and which way **+** turns it. `python3 run_policy.py --selftest` prints them as a list:
+`q[0]`, `q[1]`, and so on. **Go by the labels, not the URDF names:** in some URDFs the names
+don't match the legs.
 
 Angles are radians. 0 is the URDF zero pose, with both legs straight down. Read the **motor**
 encoders; the springs are not policy joints.
@@ -60,16 +58,13 @@ with exactly these gains. Clamp each torque to `torque_limit`, which is 80 % of 
 python3 run_policy.py --sensors
 ```
 
-Move each joint by hand and check that the sign of its value matches this table. Where it
-doesn't, flip that joint in `JOINT_SIGN`. Set `JOINT_ZERO` so that every joint reads 0 with the
-legs straight down.
+It first prints each joint's label, for example `q[2] ...: LEFT knee (- = knee bends)`. Move each
+joint by hand and check that its value changes the way its label says. Where it doesn't, flip that
+joint in `JOINT_SIGN`. Set `JOINT_ZERO` so that every joint reads 0 with the legs straight down.
 
 | Move | Must read |
 |---|---|
-| leg swings forward at the hip | hip_pitch **+** |
-| knee bends | knee_pitch **−** |
-| toes up | ankle_pitch **+** |
-| foot moves towards the other leg (hip or ankle) | hip_roll / ankle_roll **+** |
+| each joint, by hand | the sign its label gives |
 | robot upright and still | grav ≈ (0, 0, −1) |
 | tip the robot forward | grav x becomes **+** |
 | turn the robot to the left (seen from above) | gyro z **+** |
@@ -108,6 +103,7 @@ commands it was trained for are `vx` 0 to 0.5 m/s and `wz` ±0.3 rad/s. Start sl
 
 These values were not measured. Tell the trainer if they are wrong, and they will retrain.
 
-- **Joint limits:** hip pitch −46..+92°, knee −126..+3°, ankle pitch ±46°, hip and ankle roll ±23°.
+- **Joint limits:** hip pitch 46° back to 92° forward, knee 0–126° bent, ankle pitch ±46°, roll ±23°
+  (`target_min`/`target_max` in `manifest.json`, in each joint's own sign).
 - **PD gains:** kp/kd as in `manifest.json`.
 - **Spring damping:** 0.5–5 N·m·s/rad.

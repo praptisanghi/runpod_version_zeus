@@ -144,6 +144,7 @@ def main():
         import numpy as np
         np.savez(args.record, joint_names=np.array(u.robot.joint_names), dt=u.step_dt,
                  base_yaw=float(getattr(zeus_lab_settings, "BASE_YAW", 0.0)), vx_cmd=args.vx,
+                 base_origin=np.array(getattr(zeus_lab_settings, "BASE_ORIGIN", (0.0, 0.0, 0.0)), dtype=float),
                  **{k: np.array(v) for k, v in rec.items()})
         print(f"[play] motion of robot 0 ({len(rec['t'])} steps) -> {os.path.abspath(args.record)}", flush=True)
     env.close()

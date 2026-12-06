@@ -32,9 +32,8 @@ class Hardware:
     """Your motors and IMU. All values in the POLICY convention:
 
     joints: radians, in manifest["joint_names"] order, 0 = the URDF zero pose (legs straight
-            down), signs as in the URDF (run --sensors and check each one: see README.md):
-              + hip pitch  = leg swings forward       - knee pitch = knee bends
-              + ankle pitch = toes up                 + hip/ankle roll = foot towards the other leg
+            down), signs as in the URDF. manifest["joint_labels"] says what each joint is and
+            which way + turns it (run --sensors and check each one: see README.md).
             Motor joints only: read the MOTOR encoder (the springs are not policy joints).
     IMU:    body frame x = forward, y = left, z = up.
               gyro: rad/s.   gravity: unit vector of gravity in the body frame,
@@ -170,7 +169,8 @@ def selftest(pol):
     ms = (time.perf_counter() - t) / 500 * 1000
     budget = pol.m["control_dt"] * 1000
     print(f"[selftest] one policy step: {ms:.3f} ms (budget {budget:.0f} ms) -> {'ok' if ms < budget / 4 else 'SLOW'}")
-    print(f"[selftest] joints: {pol.m['joint_names']}")
+    for i, (nm, lb) in enumerate(zip(pol.m["joint_names"], pol.m.get("joint_labels", pol.m["joint_names"]))):
+        print(f"[selftest] q[{i}] {nm}: {lb}")
     print(f"[selftest] {'PASS' if ok else 'FAIL'}")
     return ok
 
@@ -178,6 +178,7 @@ def selftest(pol):
 def run(args, pol, hw):
     ctl = Controller(pol)
     names, n = pol.m["joint_names"], ctl.n
+    labels = pol.m.get("joint_labels", names)
     cmd = np.array([args.vx, 0.0, args.wz])
     tilt_cos = pol.m.get("fall_tilt_cos", 0.6)
     hw.start()
@@ -185,9 +186,11 @@ def run(args, pol, hw):
         q, dq, gyro, grav = hw.read()
         if args.sensors:
             print("[sensors] motors are NOT driven. Move each joint by hand and check the sign. Ctrl-C to stop.")
+            for i, (nm, lb) in enumerate(zip(names, labels)):
+                print(f"  q[{i}] {nm}: {lb}")
             while True:
                 q, dq, gyro, grav = hw.read()
-                print("  ".join(f"{nm.replace('_joint', '')} {v:+.2f}" for nm, v in zip(names, q)),
+                print("  ".join(f"q[{i}] {v:+.2f}" for i, v in enumerate(q)),
                       f"| gyro {np.round(gyro, 2)} grav {np.round(grav, 2)}", flush=True)
                 time.sleep(0.2)
 

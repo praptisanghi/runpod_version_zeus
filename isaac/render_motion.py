@@ -27,6 +27,36 @@ def settings_urdf():
     return m.URDF if os.path.isabs(m.URDF) else os.path.join(REPO, m.URDF)
 
 
+def _small_stl(path, max_faces=190000):
+    """MuJoCo reads at most 200k triangles per STL: merge nearby vertices (grid clustering) until
+    the mesh fits. For drawing only; returns the original path when it is small enough."""
+    import struct
+    with open(path, "rb") as f:
+        head = f.read(84)
+        n = struct.unpack("<I", head[80:84])[0]
+        if n <= max_faces or os.path.getsize(path) != 84 + 50 * n:
+            return path
+        tri = np.frombuffer(f.read(50 * n), dtype=np.dtype([("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")]))["v"]
+    v = tri.reshape(-1, 3).astype(np.float64)
+    span = float(np.ptp(v, axis=0).max())
+    for cell in (span / 400, span / 250, span / 150, span / 100, span / 60):
+        key = np.floor(v / cell).astype(np.int64)
+        _, inv = np.unique(key, axis=0, return_inverse=True)
+        inv = inv.reshape(-1, 3)
+        keep = (inv[:, 0] != inv[:, 1]) & (inv[:, 1] != inv[:, 2]) & (inv[:, 0] != inv[:, 2])
+        faces = np.unique(np.sort(inv[keep], axis=1), axis=0, return_index=True)[1]
+        if len(faces) <= max_faces:
+            break
+    idx = np.nonzero(keep)[0][faces]
+    out = os.path.join(tempfile.gettempdir(), "zeus_render_meshes", os.path.basename(path))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    rec = np.zeros(len(idx), dtype=np.dtype([("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")]))
+    rec["v"] = tri.reshape(-1, 9)[idx]
+    with open(out, "wb") as f:
+        f.write(bytes(80) + struct.pack("<I", len(idx)) + rec.tobytes())
+    return out
+
+
 def build_model(urdf):
     import mujoco
     # MuJoCo reads URDF itself; tell it where the meshes are and keep all links (no fusing)
@@ -35,7 +65,7 @@ def build_model(urdf):
     for m in root.iter("mesh"):
         fn = m.get("filename").replace("package://", "")
         p = fn if os.path.isabs(fn) else os.path.join(os.path.dirname(urdf), fn)
-        m.set("filename", os.path.abspath(p))
+        m.set("filename", _small_stl(os.path.abspath(p)))
     mj = ET.SubElement(root, "mujoco")
     ET.SubElement(mj, "compiler", strippath="false", discardvisual="false",
                   fusestatic="false", balanceinertia="true")
@@ -99,9 +129,16 @@ def main():
     print(f"[render] {steps} steps, {steps * dt:.1f} s, command {float(rec['vx_cmd'])} m/s, "
           f"distance walked {rec['pos'][-1][0] - rec['pos'][0][0]:+.2f} m (x)")
 
+    off = np.asarray(rec["base_origin"], dtype=float) if "base_origin" in rec.files else np.zeros(3)
+
     def pose(i):
-        data.qpos[0:3] = rec["pos"][i]
-        data.qpos[3:7] = quat_mul(rec["quat"][i], q_fix)
+        q = quat_mul(rec["quat"][i], q_fix)                  # orientation of the URDF's base frame
+        w, x, y, z = q
+        rot = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+                        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+                        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+        data.qpos[0:3] = rec["pos"][i] - rot @ off           # the recording is of the moved root
+        data.qpos[3:7] = q
         data.qpos[adr] = rec["q"][i]
         mujoco.mj_kinematics(model, data)
 

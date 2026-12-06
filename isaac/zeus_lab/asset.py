@@ -5,7 +5,8 @@ The URDF is copied to isaac/generated/robot_isaac.urdf with:
     folder to a folder named pkg), so the importer needs no ROS package path;
   * LOCKED_JOINTS turned into fixed joints;
   * JOINT_LIMITS written as revolute limits (optional);
-  * the base frame turned by BASE_YAW about z (optional), so that +X is the robot's forward.
+  * the base frame turned by BASE_YAW about z and moved to BASE_ORIGIN (optional), so that +X is
+    the robot's forward and the root sits in the pelvis (falls are detected from its height).
 Fixed joints are then merged on import (this also folds a massless root link into its child).
 """
 from __future__ import annotations
@@ -30,6 +31,7 @@ GEN_URDF = os.path.join(GEN_DIR, "robot_isaac.urdf")
 JOINT_NAMES = list(R.JOINT_NAMES)
 JOINT_LIMITS = dict(getattr(R, "JOINT_LIMITS", {}))
 BASE_YAW = float(getattr(R, "BASE_YAW", 0.0))
+BASE_ORIGIN = tuple(float(v) for v in getattr(R, "BASE_ORIGIN", (0.0, 0.0, 0.0)))   # in the URDF's base frame
 SPRINGS = getattr(R, "SPRINGS", None)
 
 
@@ -78,12 +80,12 @@ def _mul(a, b):
     return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
 
 
-def _turn_origin(el, rz):
-    """Express an <origin> given in the old base frame in the base frame turned by rz."""
+def _turn_origin(el, rz, off=(0.0, 0.0, 0.0)):
+    """Express an <origin> given in the old base frame in the new one (moved to off, turned by rz)."""
     o = el.find("origin")
     if o is None:
         o = ET.SubElement(el, "origin")
-    x, y, z = (float(v) for v in o.get("xyz", "0 0 0").split())
+    x, y, z = (float(v) - c for v, c in zip(o.get("xyz", "0 0 0").split(), off))
     r = _rpy_to_m(*(float(v) for v in o.get("rpy", "0 0 0").split()))
     rt = [list(row) for row in zip(*rz)]                     # new <- old
     o.set("xyz", " ".join(f"{sum(rt[i][k] * v for k, v in enumerate((x, y, z))):.9g}" for i in range(3)))
@@ -101,7 +103,7 @@ def _turn_origin(el, rz):
     o.set("rpy", " ".join(f"{a:.9g}" for a in _m_to_rpy(_mul(rt, r))))
 
 
-def _turn_base(root, base: str, yaw: float):
+def _turn_base(root, base: str, yaw: float, off=(0.0, 0.0, 0.0)):
     """Turn the base link's frame by yaw about z; child links and joint angles stay as they are."""
     rz = _rpy_to_m(0.0, 0.0, yaw)
     link = next((l for l in root.findall("link") if l.get("name") == base), None)
@@ -109,10 +111,10 @@ def _turn_base(root, base: str, yaw: float):
         raise ValueError(f"[robot] BASE_BODY {base!r} is not a link")
     for tag in ("visual", "collision", "inertial"):
         for el in link.findall(tag):
-            _turn_origin(el, rz)
+            _turn_origin(el, rz, off)
     for j in root.findall("joint"):
         if j.find("parent").get("link") == base:
-            _turn_origin(j, rz)
+            _turn_origin(j, rz, off)
 
 
 def make_urdf() -> tuple[str, list[str]]:
@@ -142,8 +144,8 @@ def make_urdf() -> tuple[str, list[str]]:
                 lim = ET.SubElement(j, "limit", effort="1000", velocity="100")
             lim.set("lower", f"{lo:.6g}")
             lim.set("upper", f"{hi:.6g}")
-    if BASE_YAW:
-        _turn_base(root, R.BASE_BODY, BASE_YAW)
+    if BASE_YAW or any(BASE_ORIGIN):
+        _turn_base(root, R.BASE_BODY, BASE_YAW, BASE_ORIGIN)
     for n in JOINT_NAMES:
         if n not in names or names[n].get("type") not in ("revolute", "continuous", "prismatic"):
             raise ValueError(f"[robot] JOINT_NAMES: {n!r} is not a movable joint in {src}")

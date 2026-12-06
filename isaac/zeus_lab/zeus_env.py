@@ -34,8 +34,14 @@ class ZeusWalkEnv(DirectRLEnv):
         self._joint_ids, joint_names = self.robot.find_joints(self.cfg.joint_names, preserve_order=True)
         nj = len(self._joint_ids)
         assert nj == self.cfg.action_space, f"expected {self.cfg.action_space} joints, found {joint_names}"
-        self._roll_ids = [i for i, nm in enumerate(joint_names) if "hip_roll" in nm or "ankle_roll" in nm]
-        self._knee_ids = [i for i, nm in enumerate(joint_names) if "knee" in nm]
+        low = [nm.lower() for nm in joint_names]
+        self._roll_ids = [i for i, nm in enumerate(low) if "hip_roll" in nm or "ankle_roll" in nm]
+        self._knee_ids = [i for i, nm in enumerate(low) if "knee" in nm]
+        # bend direction per knee (a list when the legs are mirrored, e.g. [-1, +1])
+        ks = self.cfg.knee_flex_sign
+        ks = list(ks) if isinstance(ks, (list, tuple)) else [ks] * len(self._knee_ids)
+        assert len(ks) == len(self._knee_ids), f"knee_flex_sign {ks} vs knees {[joint_names[i] for i in self._knee_ids]}"
+        self._knee_sign = torch.tensor(ks, dtype=torch.float, device=dev)
 
         self._actions = torch.zeros(n, nj, device=dev)
         self._prev_actions = torch.zeros(n, nj, device=dev)
@@ -162,7 +168,7 @@ class ZeusWalkEnv(DirectRLEnv):
         want = torch.where(moving.bool().unsqueeze(-1), want, torch.ones_like(want))
         phase_match = torch.mean((in_contact == want).float(), dim=1)
         # knees kept bent: penalty for less than knee_bent_min of bend
-        bend = c.knee_flex_sign * q[:, self._knee_ids]
+        bend = self._knee_sign * q[:, self._knee_ids]
         knee_straight = torch.sum((c.knee_bent_min - bend).clamp(min=0.0), dim=1)
         # no flight phase, no needlessly high steps
         flight = (torch.sum(in_contact.int(), dim=1) == 0).float()
