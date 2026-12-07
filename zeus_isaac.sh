@@ -21,6 +21,7 @@
 #      bash zeus_isaac.sh doctor     diagnosis to send when something fails
 #
 #  Settings (optional, before the command):  ITERS=1500  ENVS=4096
+#      VIEW=1   train in an Isaac window on the KasmVNC desktop (if it crashes: continues without)
 # =============================================================================================
 set -uo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -44,6 +45,15 @@ running() { local p; p=$(cat "$PIDF" 2>/dev/null) && kill -0 "$p" 2>/dev/null &&
 last_iter() { local f; f=$(ls -t "$EXP"/*/model_*.pt 2>/dev/null | grep -v "_smoke/" | head -1)
               [ -n "$f" ] && basename "$f" .pt | tr -dc 0-9 || echo 0; }
 
+wait_train() {
+  local tp; tp=$(cat isaac/.train.pid 2>/dev/null)
+  while [ -n "$tp" ] && kill -0 "$tp" 2>/dev/null; do
+    sleep 60
+    echo "[zeus_isaac] $(date +%H:%M) $(grep -E 'Learning iteration' isaac_train.log | tail -1 | tr -s ' ')" \
+         "| $(grep -E 'Mean episode length' isaac_train.log | tail -1 | tr -s ' ')"
+  done
+}
+
 pipeline() {
   rm -f "$STATE/failed"
   good "robot: $ROBOT  (isaac/zeus_lab/robot_settings.py)   logs: $EXP"
@@ -62,12 +72,13 @@ pipeline() {
     if [ "$left" -gt 0 ]; then
       [ "$done_it" -gt 0 ] && good "resuming at iteration $done_it, $left to go"
       $RUN train --max_iterations "$left" --num_envs "$ENVS" || fail train
-      tp=$(cat isaac/.train.pid 2>/dev/null)
-      while [ -n "$tp" ] && kill -0 "$tp" 2>/dev/null; do
-        sleep 60
-        echo "[zeus_isaac] $(date +%H:%M) $(grep -E 'Learning iteration' isaac_train.log | tail -1 | tr -s ' ')" \
-             "| $(grep -E 'Mean episode length' isaac_train.log | tail -1 | tr -s ' ')"
-      done
+      wait_train
+      if [ -n "${VIEW:-}" ] && [ "$(last_iter)" -lt $((ITERS - 2)) ]; then
+        good "the training window closed or crashed at iteration $(last_iter): continuing WITHOUT a window"
+        left=$((ITERS - $(last_iter) - 1))
+        VIEW= $RUN train --max_iterations "$left" --num_envs "$ENVS" || fail train
+        wait_train
+      fi
     fi
     [ "$(last_iter)" -ge $((ITERS - 2)) ] || { tail -30 isaac_train.log; fail train; }
     touch "$STATE/train.ok"
@@ -76,7 +87,7 @@ pipeline() {
   say "5/6 walking test + video"
   $RUN play 0.3 || fail play
   $RUN play 0.5 || true
-  grep -hE "^\[play\] (v_cmd|gait)" isaac_play.log
+  grep -hE "^\[play\] (v_cmd|gait|symmetry)" isaac_play.log
   say "6/6 export the policy for the robot (Raspberry Pi)"
   $RUN export || fail export
   say "DONE"
@@ -108,7 +119,7 @@ case "$cmd" in
     [ -f "$STATE/failed" ] && echo -e "\033[1;31m  FAILED at: $(cat "$STATE/failed")  -> bash zeus_isaac.sh doctor\033[0m"
     echo "  training: iteration $(last_iter) of $ITERS"
     [ -f isaac_train.log ] && grep -E "Mean episode length|Episode_Reward/track_lin_vel" isaac_train.log | tail -2
-    [ -f isaac_play.log ] && grep -hE "^\[play\] (v_cmd|gait)" isaac_play.log
+    [ -f isaac_play.log ] && grep -hE "^\[play\] (v_cmd|gait|symmetry)" isaac_play.log
     echo "  good signs: Mean episode length -> 1000, track_lin_vel -> ~1.4, play -> WALKING"
     ;;
   log)   tail -n 40 -f "$LOG" ;;

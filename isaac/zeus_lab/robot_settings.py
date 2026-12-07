@@ -41,6 +41,11 @@ JOINT_LABELS = [
     "RIGHT ankle pitch (+ = toes up)",
 ]
 
+# left-right mirror (symmetry training, zeus_lab/symmetry.py): mirrored joint i = sign[i] * joint perm[i].
+# Every right-leg joint turns the opposite way to its left twin (JOINT_LABELS), so all signs are -1.
+# Checked in MuJoCo: a mirrored pose puts every leg part at the mirror position (see LOWER_4DEC.md).
+MIRROR = {"perm": [4, 5, 6, 7, 0, 1, 2, 3], "sign": [-1.0] * 8}
+
 LOCKED_JOINTS = []      # the springs are simulated (SPRINGS below)
 
 BASE_YAW = math.pi / 2              # URDF forward is +Y: turn it to +X
@@ -115,5 +120,6 @@ REWARDS = {
     "rew_action_rate": -0.02,
     # CaT (constraints as terminations): the policy must keep the PD torque it asks for under the
     # motor limit (effort), joint speeds under "velocity", joints inside JOINT_LIMITS and actions in +-1
-    "cat_enable": True,
+    "cat_enable": False,    # the CaT run hopped (0.12 m/s); limits stay enforced by the joint stops,
+                            # the torque clamp (effort = 80 % of peak) and the target clamp
 }

@@ -124,12 +124,16 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
 
     # ---- CaT: Constraints as Terminations (Chane-Sane et al. 2024, arXiv 2403.18765) ----
     # Each step, every constraint violation c >= 0 gives a termination probability
-    #   delta = p_max * min(1, c / c_max)      (c_max: running max of the violation, per joint)
+    #   delta = p_max * min(1, c / cat_scale)  (fixed scale: the paper's running max c_max let the
+    #   limit fade once violations grew large - a policy with actions in the 100s got delta ~ 0.002)
     # and the episode ends with the largest delta (counts as a termination: no future reward).
     # Unlike a penalty, it cannot be traded against reward, so the policy learns to stay inside the
     # limits. p_max ramps up from 0 over cat_ramp_steps env steps (24 per PPO iteration).
     cat_enable = _w("cat_enable", False)
     cat_p_max = _w("cat_p_max", {"torque": 0.25, "joint_vel": 0.25, "joint_pos": 0.1, "action": 0.05})
+    # violation that gives the full p_max: torque/speed as a share over the limit, joint angle in rad,
+    # action beyond +-1 in action units
+    cat_scale = _w("cat_scale", {"torque": 0.25, "joint_vel": 0.25, "joint_pos": 0.05, "action": 0.5})
     cat_torque_frac = _w("cat_torque_frac", 1.0)     # PD torque asked <= frac * effort (effort = 80 % of peak)
     cat_ramp_steps = _w("cat_ramp_steps", 24 * 300)
     cat_tau_max = _per_joint("effort", 100.0)          # policy joint order

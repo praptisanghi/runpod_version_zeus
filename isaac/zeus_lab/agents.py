@@ -23,3 +23,17 @@ class ZeusPPORunnerCfg(H1FlatPPORunnerCfg):
         self.save_interval = 100
         self.policy.actor_hidden_dims = [256, 128, 128]
         self.policy.critic_hidden_dims = [256, 128, 128]
+        # left-right mirror symmetry (data augmentation), if robot_settings.MIRROR is set.
+        # ZEUS_SYMMETRY=0 switches it off (fallback if the installed rsl_rl rejects it).
+        from . import symmetry
+        if symmetry.enabled() and os.environ.get("ZEUS_SYMMETRY", "1") != "0":
+            try:
+                from isaaclab_rl.rsl_rl import RslRlSymmetryCfg
+                self.algorithm.symmetry_cfg = RslRlSymmetryCfg(
+                    use_data_augmentation=True, use_mirror_loss=False,
+                    data_augmentation_func=symmetry.augment)
+                print("[zeus] symmetry: mirror data augmentation ON")
+            except ImportError:
+                print("[zeus] symmetry: this Isaac Lab has no RslRlSymmetryCfg, symmetry OFF")
+        else:
+            print("[zeus] symmetry: OFF")

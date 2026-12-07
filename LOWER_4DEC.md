@@ -23,18 +23,25 @@ the active robot in the repo. The pipeline is the same one that made biped v2 wa
 
 Gait rewards: the biped v2 round-3 set, which gave no hopping, feet apart and bent knees.
 
-**Limits are enforced with CaT (Constraints as Terminations, Chane-Sane et al. 2024).** In training,
-an episode ends at random with a probability that grows with how far a limit is broken. The policy
-can't trade a broken limit for more reward, so it learns to stay inside four limits:
+**Symmetric walking: mirror training.** Every PPO batch is doubled with its left-right mirror
+image, with the legs swapped, sideways and turning motions reversed, and the gait clock shifted by
+half a step (`zeus_lab/symmetry.py`, `MIRROR` in the settings). The policy learns one gait for both
+legs, so it can't favour one side or drift.
 
-- the PD torque it asks for stays under the motor limit (`effort`);
-- joint speeds stay under `velocity`;
-- joints stay inside `JOINT_LIMITS`;
-- actions stay within ±1, so the policy doesn't swing joints from one end to the other.
+- **Checked in MuJoCo:** a mirrored pose puts every leg part at its twin's mirror position, to
+  within 0.2 mm (500 random poses). A wrong sign gives 400 mm.
+- **The walking test prints** `[play] symmetry: left foot in the air X %, right Y %` and the
+  sideways drift.
+- **If the training test (smoke) fails** with an error about symmetry, run with `ZEUS_SYMMETRY=0`
+  in front of the command. That switches the mirror training off.
 
-The training log shows how often each limit is broken (`Episode_Constraint/...`, shares of steps,
-falling towards 0) and how many episodes CaT ended (`Episode_Termination/constraint`). The walking
-test runs without CaT.
+**Limits:** the joint stops (hip roll outward only), the torque clamp (`effort`, 80 % of peak) and
+the target clamp in `run_policy.py`. CaT (`cat_enable`) is in the code but **off**: the CaT run
+hopped at 0.12 m/s.
+
+**Watch training:** `VIEW=1` trains in an Isaac window on the KasmVNC desktop, with all robots
+learning at once. It runs slower. If the window crashes or you close it, training continues without
+a window from the last checkpoint.
 
 ## A. Your PC: push
 

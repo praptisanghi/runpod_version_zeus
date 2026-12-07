@@ -90,7 +90,7 @@ class ZeusWalkEnv(DirectRLEnv):
         assert not bad, f"cat_p_max: unknown constraints {bad}"
         self._cat_tau = torch.tensor(self.cfg.cat_tau_max, dtype=torch.float, device=dev)
         self._cat_vel = torch.tensor(self.cfg.cat_vel_max, dtype=torch.float, device=dev)
-        self._cat_cmax = {k: torch.full((nj,), 1e-3, device=dev) for k in self._cat_p}
+        self._cat_scale = {k: float(dict(self.cfg.cat_scale)[k]) for k in self._cat_p}
         self._cat_viol = {k: torch.zeros(n, device=dev) for k in self._cat_p}
         self._cat_died = torch.zeros(n, dtype=torch.bool, device=dev)
         self._cat_steps = 0                       # env steps so far (for the p_max ramp)
@@ -261,8 +261,7 @@ class ZeusWalkEnv(DirectRLEnv):
         for k, c in self._cat_constraints().items():
             if k not in self._cat_p:
                 continue
-            self._cat_cmax[k] = (0.99 * self._cat_cmax[k] + 0.01 * c.max(dim=0)[0]).clamp(min=1e-3)
-            dk = self._cat_p[k] * ramp * (c / self._cat_cmax[k]).clamp(max=1.0)
+            dk = self._cat_p[k] * ramp * (c / self._cat_scale[k]).clamp(max=1.0)
             delta = torch.maximum(delta, dk.max(dim=1)[0])
             self._cat_viol[k] += (c.max(dim=1)[0] > 0.0).float()
         return (torch.rand_like(delta) < delta) & ~died

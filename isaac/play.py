@@ -89,7 +89,8 @@ def main():
     vx_sum = torch.zeros(u.num_envs, device=u.device)
     alive_steps = torch.zeros(u.num_envs, device=u.device)
     # gait report (after the first second): flight, swing height, feet width, knee bend
-    g = {"n": 0, "flight": 0.0, "swing": 0.0, "width": 0.0, "width_min": 9.0, "knee": 0.0}
+    g = {"n": 0, "flight": 0.0, "swing": 0.0, "width": 0.0, "width_min": 9.0, "knee": 0.0,
+         "airL": 0.0, "airR": 0.0, "vy": 0.0}
     knee_ids = [u._joint_ids[i] for i in u._knee_ids]
     for step_i in range(steps):
         with torch.inference_mode():
@@ -110,6 +111,9 @@ def main():
                 width = -torch.sin(yaw) * dxy[:, 0] + torch.cos(yaw) * dxy[:, 1]
                 g["n"] += 1
                 g["flight"] += (contact.sum(dim=1) == 0)[ok].float().mean().item()
+                g["airL"] += (~contact[:, 0])[ok].float().mean().item()      # symmetry: time each foot swings
+                g["airR"] += (~contact[:, 1])[ok].float().mean().item()
+                g["vy"] += d.root_lin_vel_b[:, 1][ok].mean().item()          # sideways drift
                 g["swing"] += (fz.max(dim=1)[0] - fz.min(dim=1)[0])[ok].mean().item()
                 g["width"] += width[ok].mean().item()
                 g["width_min"] = min(g["width_min"], width[ok].min().item())
@@ -137,6 +141,11 @@ def main():
           f"foot height difference {gait['foot_height_diff_cm']} cm (good 4-10), "
           f"feet apart {gait['feet_width_cm']} cm (min {gait['feet_width_min_cm']}; good >= 15), "
           f"knee bend {gait['knee_bend_rad']} rad", flush=True)
+    sym = {"left_foot_air_pct": round(100 * g["airL"] / n, 1), "right_foot_air_pct": round(100 * g["airR"] / n, 1),
+           "sideways_mps": round(g["vy"] / n, 3)}
+    res["symmetry"] = sym
+    print(f"[play] symmetry: left foot in the air {sym['left_foot_air_pct']} %, right {sym['right_foot_air_pct']} % "
+          f"(good: within 5 of each other), sideways drift {sym['sideways_mps']:+.3f} m/s (good: within 0.05)", flush=True)
     with open(os.path.join(os.path.dirname(ckpt), f"play_{it}_vx{args.vx}.json"), "w") as f:
         json.dump(res, f, indent=1)
     if args.video:

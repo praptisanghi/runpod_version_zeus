@@ -97,7 +97,15 @@ case "$cmd" in
     need_env
     if p=$(training_pid); then ok "already training (pid $p)"; next status; exit 0; fi
     extra=(); [ -n "$(latest_ckpt)" ] && extra=(--resume) && echo "[zeus] resuming from $(latest_ckpt)"
-    nohup "$PY" isaac/train.py --headless "${extra[@]}" "$@" > "$LOG" 2>&1 &
+    hl=--headless                     # VIEW=1: train in an Isaac window (all robots learning, KasmVNC desktop)
+    if [ -n "${VIEW:-}" ]; then
+      if [ -z "${DISPLAY:-}" ]; then
+        for x in /tmp/.X11-unix/X*; do [ -S "$x" ] && export DISPLAY=":${x##*/X}" && break; done
+      fi
+      if [ -n "${DISPLAY:-}" ]; then hl=""; echo "[zeus] training WITH a window on DISPLAY=$DISPLAY: look at the KasmVNC desktop"
+      else echo "[zeus] no desktop on this pod: training without a window"; fi
+    fi
+    nohup "$PY" isaac/train.py $hl "${extra[@]}" "$@" > "$LOG" 2>&1 &
     echo $! > "$PIDF"
     sleep 5
     if p=$(training_pid); then
