@@ -79,7 +79,7 @@ class ZeusWalkEnv(DirectRLEnv):
         print(f"[zeus] sim-to-real: friction {c.joint_friction} x{tuple(c.friction_scale)}, "
               f"kp x{tuple(c.kp_scale)}, kd x{tuple(c.kd_scale)}, joint offset +-{c.joint_offset} rad, "
               f"gravity bias +-{c.gravity_bias}, push {c.push_vel} m/s / {c.push_interval_s} s, "
-              f"delay 0-{c.action_delay_max} substeps")
+              f"delay 0-{c.action_delay_max} substeps, friction ramp {c.friction_ramp_iters} it")
 
         # feet: same body order in the contact sensor and in the articulation
         self._feet_sensor_ids, feet = self.contact_sensor.find_bodies(self.cfg.foot_bodies, preserve_order=True)
@@ -370,7 +370,10 @@ class ZeusWalkEnv(DirectRLEnv):
 
         m, nj, c = len(env_ids), len(self._joint_ids), self.cfg
         if self._fric is not None:
-            self._fric[env_ids] = self._fric_base * sample_uniform(
+            ramp = 1.0
+            if c.friction_ramp_iters > 0:   # common_step_counter counts policy steps; 24 per iteration
+                ramp = min(1.0, self.common_step_counter / (24.0 * c.friction_ramp_iters))
+            self._fric[env_ids] = ramp * self._fric_base * sample_uniform(
                 c.friction_scale[0], c.friction_scale[1], (m, nj), device=self.device)
         if self._pd_rand:
             kp = self._kp0 * sample_uniform(c.kp_scale[0], c.kp_scale[1], (m, nj), device=self.device)

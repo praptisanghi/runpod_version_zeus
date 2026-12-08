@@ -63,6 +63,7 @@ def main():
     cfg.sim.device = agent_cfg.device = args.device
     cfg.cmd_vx = (args.vx, args.vx)
     cfg.push_vel = 0.0          # no pushes in the verdict (friction, gains, offsets, delay stay on)
+    cfg.friction_ramp_iters = 0  # full measured friction in the verdict (the ramp counter starts at 0 here)
     cfg.cmd_vy = (0.0, 0.0)
     cfg.cmd_wz = (0.0, 0.0)
     cfg.standing_prob = 0.0

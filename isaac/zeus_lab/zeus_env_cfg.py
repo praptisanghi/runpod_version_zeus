@@ -134,6 +134,9 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
     joint_friction = _w("joint_friction", None)
     friction_scale = _w("friction_scale", (0.5, 1.2))
     friction_v0 = _w("friction_v0", 0.05)          # rad/s
+    # curriculum: friction x min(1, iteration / friction_ramp_iters); learn to walk first, then
+    # meet the real gearbox. 0 = full friction from the start (play.py sets 0).
+    friction_ramp_iters = _w("friction_ramp_iters", 0)
     # motor PD gains x a per-episode draw (each joint its own)
     kp_scale = _w("kp_scale", (1.0, 1.0))
     kd_scale = _w("kd_scale", (1.0, 1.0))
