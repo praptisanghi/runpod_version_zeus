@@ -81,7 +81,7 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
                                   origin_type="asset_root", asset_name="robot", env_index=0)
 
     # ---- commands (body frame), resampled every resample_s ----
-    cmd_vx = (0.0, 0.5)           # m/s forward
+    cmd_vx = _w("cmd_vx", (0.0, 0.5))           # m/s forward (robot settings may narrow it)
     cmd_vy = (0.0, 0.0)
     cmd_wz = (-0.3, 0.3)          # rad/s yaw
     standing_prob = 0.1           # share of commands that are "stand still"
@@ -121,6 +121,31 @@ class ZeusWalkEnvCfg(DirectRLEnvCfg):
     swing_height_max = _w("swing_height_max", 0.12)   # m above the stance foot
     rew_feet_width = _w("rew_feet_width", 0.0)        # penalty per m of feet closer than feet_width_min
     feet_width_min = _w("feet_width_min", 0.18)       # m, sideways, in the body's heading frame
+    # penalty per unit of RAW action beyond +-1 (each joint's excess capped at 10). The robot clips
+    # actions to +-1, so a policy that outputs 30 means nothing there: keep it inside the range.
+    rew_action_saturation = _w("rew_action_saturation", 0.0)
+    # actuation delay: each episode the new targets reach the drives 0..action_delay_max physics
+    # substeps (5 ms each) late, as on a robot (Pi -> USB -> board -> CAN). 0 = off.
+    action_delay_max = _w("action_delay_max", 0)
+
+    # ---- sim-to-real randomisation (all off by default; robot_settings.REWARDS switches them on) ----
+    # gearbox (Coulomb) friction per joint, N*m at the joint, policy order; scaled per episode by
+    # a draw from friction_scale. Applied as -F*tanh(dq/friction_v0) every physics step.
+    joint_friction = _w("joint_friction", None)
+    friction_scale = _w("friction_scale", (0.5, 1.2))
+    friction_v0 = _w("friction_v0", 0.05)          # rad/s
+    # motor PD gains x a per-episode draw (each joint its own)
+    kp_scale = _w("kp_scale", (1.0, 1.0))
+    kd_scale = _w("kd_scale", (1.0, 1.0))
+    motor_kp = _per_joint("kp", 0.0)
+    motor_kd = _per_joint("kd", 0.0)
+    # calibration errors the policy cannot see, fixed per episode: joint zero (rad, each joint)
+    # and IMU mounting (projected gravity x/y bias, ~sin of the tilt error)
+    joint_offset = _w("joint_offset", 0.0)
+    gravity_bias = _w("gravity_bias", 0.0)
+    # pushes: every push_interval_s, a random horizontal velocity change up to push_vel m/s
+    push_vel = _w("push_vel", 0.0)
+    push_interval_s = _w("push_interval_s", 5.0)
 
     # ---- CaT: Constraints as Terminations (Chane-Sane et al. 2024, arXiv 2403.18765) ----
     # Each step, every constraint violation c >= 0 gives a termination probability

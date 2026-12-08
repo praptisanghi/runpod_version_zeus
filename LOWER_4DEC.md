@@ -108,6 +108,65 @@ bash send.sh motion_vx0.5.npz
 On your PC, from `D:\zeus-pure-rl`, run `py -3.12 isaac/render_motion.py motion_vx0.5.npz --window`.
 Without `--window`, it writes an MP4.
 
+## D. Real robot: retrain for the Zeus 8-DOF board (2026-12-08)
+
+Run 4 (`Lower_4Dec_2498`) walks in simulation but was trained with BALLPARK limits: it asks for
+hip pitch up to 88 deg and knee up to 123 deg; the board accepts about 40 and 53 deg
+(`g_joint_limit`) and a residual of 36 deg at most. Its actions were also far beyond +-1
+(median 17). So the settings are now the real robot's (`robot_settings_lower_4dec.py`):
+
+| What | Now |
+|---|---|
+| Joint limits | the board's `g_joint_limit` in our signs; hip roll outwards only, 0..10.9 deg; hip pitch at most 0.42 rad behind the stance (residual limit) |
+| PD gains kp/kd | 150/12 hip+knee, 60/4 roll, 30/1.2 ankle = the board's `gains.yaml` (no change on the robot) |
+| Motors | effort 169.2/39.3/22.7 N*m (0.9 x peak), speed 6.283 (60 rpm at the joint, not 76)/11.57/20.05 rad/s, armature 1.1045/0.151/0.050 |
+| Springs | 3100-3800 N*m/rad (real 3437.7), damping 1-3 |
+| New rewards | `rew_action_saturation` -0.05 per unit of action beyond +-1 |
+| Real-world effects (measured on the Zeus 8-DOF, same hardware: zeus_8dof_deploy notes) | gearbox friction hip 15.5 / knee 11 / roll 3 / ankle 1.5 N*m (x0.5-1.2); kp +-15 %, kd +-20 %; joint zero error +-2 deg; IMU mount error +-3 deg; delay 0-20 ms; pushes 0.3 m/s every 5 s |
+| Speed range | 0-0.4 m/s (the team walks at 0.2); the verdict and recording run at 0.3 |
+
+Checked on the PC: the robot stands in MuJoCo with these gains (base 0.786 m, upright 1.000, also
+under a 20 N push), and the trained target range passes the board check
+(`import_isaac_policy.py`, every joint at least 1 deg inside the limits).
+
+**Retrain from scratch** (new limits and gains: do NOT resume run 4). Push on the PC:
+```
+git add -A isaac LOWER_4DEC.md CLAUDE.md QUICKSTART.md
+```
+```
+git commit -m "Lower_4Dec: real robot limits, gains, drives; action saturation penalty; actuation delay"
+```
+```
+git push origin main
+```
+On the pod:
+```bash
+cd /workspace/zeus-pure-rl 2>/dev/null || cd ~/zeus-pure-rl
+```
+```bash
+git fetch origin && git reset --hard origin/main
+```
+```bash
+bash isaac/run.sh stop; mv isaac/logs/Lower_4Dec_walk isaac/logs/OLD_run4_Lower_4Dec_walk; rm -rf isaac/.state/Lower_4Dec; rm -f motion_vx*.npz; echo NEXT: train
+```
+```bash
+ITERS=3000 bash zeus_isaac.sh
+```
+Good result: the log shows a `[zeus] sim-to-real: friction [15.5, 3.0, ...` line, then as in B, plus
+`Episode_Reward/action_saturation` shrinking towards 0. The verdict at 0.3 m/s must say `-> WALKING`
+(the one at 0.5 is outside the trained range and may not). Then C: send the zip and
+`motion_vx0.3.npz`.
+
+On the robot side (zeus_8dof_deploy, see its `docs/POLICY_CHANGES.md`):
+```
+python zeus_control_interface/scripts/import_isaac_policy.py Lower_4Dec_<it>.zip --name lower4dec_<it> --vx 0.3
+```
+```
+python zeus_control_interface/scripts/make_stand_gait.py --bundle lower4dec_<it>
+```
+then flash `firmware_handoff/stand_lower4dec_<it>/gait_ref.c/.h`, rebuild, and start the node with
+`bundle:=lower4dec_<it>` (dry_run first).
+
 ## If something fails
 
 | You see | Do |

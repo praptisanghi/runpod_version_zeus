@@ -61,6 +61,26 @@ class ZeusWalkEnv(DirectRLEnv):
             nz = [0.1] * 3 + nz
         self._obs_noise = torch.tensor(nz, device=dev) if self.cfg.obs_noise else None
 
+        # sim-to-real randomisation (zeus_env_cfg.py); every draw is per episode
+        c = self.cfg
+        self._fric = None
+        if c.joint_friction:
+            assert len(c.joint_friction) == nj, f"joint_friction needs {nj} values"
+            self._fric_base = torch.tensor(c.joint_friction, dtype=torch.float, device=dev)
+            self._fric = self._fric_base.repeat(n, 1)
+        self._pd_rand = tuple(c.kp_scale) != (1.0, 1.0) or tuple(c.kd_scale) != (1.0, 1.0)
+        self._kp0 = torch.tensor(c.motor_kp, dtype=torch.float, device=dev)
+        self._kd0 = torch.tensor(c.motor_kd, dtype=torch.float, device=dev)
+        self._q_off = torch.zeros(n, nj, device=dev)
+        self._g_bias = torch.zeros(n, 3, device=dev)
+        self._q_obs0 = (3 if c.obs_base_lin_vel else 0) + 9          # joint_pos block in the obs
+        self._g_obs0 = (3 if c.obs_base_lin_vel else 0) + 3          # gravity block
+        self._push_steps = max(1, int(round(c.push_interval_s / self.step_dt)))
+        print(f"[zeus] sim-to-real: friction {c.joint_friction} x{tuple(c.friction_scale)}, "
+              f"kp x{tuple(c.kp_scale)}, kd x{tuple(c.kd_scale)}, joint offset +-{c.joint_offset} rad, "
+              f"gravity bias +-{c.gravity_bias}, push {c.push_vel} m/s / {c.push_interval_s} s, "
+              f"delay 0-{c.action_delay_max} substeps")
+
         # feet: same body order in the contact sensor and in the articulation
         self._feet_sensor_ids, feet = self.contact_sensor.find_bodies(self.cfg.foot_bodies, preserve_order=True)
         assert len(feet) == 2, f"expected 2 feet {self.cfg.foot_bodies}, found {feet}"
@@ -79,11 +99,16 @@ class ZeusWalkEnv(DirectRLEnv):
             "track_lin_vel", "track_ang_vel", "lin_vel_z", "ang_vel_xy", "orientation", "torque",
             "joint_acc", "action_rate", "feet_air_time", "feet_slide", "hip_roll_dev",
             "joint_limits", "termination", "feet_clearance", "gait_phase", "knee_straight",
-            "flight", "swing_high", "feet_width"]
+            "flight", "swing_high", "feet_width", "action_saturation"]
         self._episode_sums = {k: torch.zeros(n, device=dev) for k in self._reward_names}
 
         # CaT: constraints as terminations (see zeus_env_cfg.py)
         self._raw_actions = torch.zeros(n, nj, device=dev)
+        # actuation delay (see zeus_env_cfg.action_delay_max)
+        self._delay_max = int(self.cfg.action_delay_max)
+        self._delay = torch.zeros(n, dtype=torch.long, device=dev)
+        self._old_targets = torch.zeros(n, nj, device=dev)
+        self._substep = 0
         self._cat_on = bool(self.cfg.cat_enable)
         self._cat_p = {k: float(v) for k, v in dict(self.cfg.cat_p_max).items()}
         bad = set(self._cat_p) - {"torque", "joint_vel", "joint_pos", "action"}
@@ -118,13 +143,33 @@ class ZeusWalkEnv(DirectRLEnv):
         due = (self.episode_length_buf % self._resample_steps == 0).nonzero(as_tuple=False).squeeze(-1)
         if due.numel() > 0:
             self._resample_commands(due)
+        if self.cfg.push_vel > 0.0:
+            push = ((self.episode_length_buf % self._push_steps == 0) & (self.episode_length_buf > 0)
+                    ).nonzero(as_tuple=False).squeeze(-1)
+            if push.numel() > 0:
+                v = self.robot.data.root_vel_w[push].clone()
+                v[:, :2] += sample_uniform(-self.cfg.push_vel, self.cfg.push_vel, (push.numel(), 2), device=self.device)
+                self.robot.write_root_velocity_to_sim(v, push)
         self._raw_actions = actions.detach().clone()
+        self._old_targets = self._targets.clone()
+        self._substep = 0
         self._actions = torch.clamp(actions, -1.0, 1.0)
         t = self._default_q + self.cfg.action_scale * self._actions
         self._targets = torch.max(torch.min(t, self._q_hi), self._q_lo)
 
     def _apply_action(self):
-        self.robot.set_joint_position_target(self._targets, joint_ids=self._joint_ids)
+        t = self._targets
+        if self.cfg.joint_offset:   # encoder zero error: the drive holds the MEASURED angle at the target
+            t = t - self._q_off
+        if self._delay_max > 0:     # this env's new targets are not at the drives yet
+            old = self._old_targets - self._q_off if self.cfg.joint_offset else self._old_targets
+            t = torch.where((self._substep < self._delay).unsqueeze(1), old, t)
+            self._substep += 1
+        self.robot.set_joint_position_target(t, joint_ids=self._joint_ids)
+        if self._fric is not None:  # gearbox friction against the motion (feed-forward effort)
+            dq = self.robot.data.joint_vel[:, self._joint_ids]
+            self.robot.set_joint_effort_target(-self._fric * torch.tanh(dq / self.cfg.friction_v0),
+                                               joint_ids=self._joint_ids)
 
     # ------------------------------------------------------------ observation
     def _phase(self) -> torch.Tensor:
@@ -143,6 +188,11 @@ class ZeusWalkEnv(DirectRLEnv):
             torch.sin(ph).unsqueeze(-1),
             torch.cos(ph).unsqueeze(-1),
         ], dim=-1)
+        if self.cfg.joint_offset or self.cfg.gravity_bias:   # calibration errors, fixed per episode
+            obs = obs.clone()
+            nj = self._q_off.shape[1]
+            obs[:, self._q_obs0:self._q_obs0 + nj] += self._q_off
+            obs[:, self._g_obs0:self._g_obs0 + 3] += self._g_bias
         if self._obs_noise is not None:
             obs = obs + (2.0 * torch.rand_like(obs) - 1.0) * self._obs_noise
         self._prev_actions = self._actions.clone()
@@ -217,6 +267,8 @@ class ZeusWalkEnv(DirectRLEnv):
             "flight": c.rew_flight * flight * moving,
             "swing_high": c.rew_swing_high * swing_high,
             "feet_width": c.rew_feet_width * feet_width,
+            "action_saturation": c.rew_action_saturation
+            * torch.sum((self._raw_actions.abs() - 1.0).clamp(min=0.0, max=10.0), dim=1),
         }
         reward = torch.zeros(self.num_envs, device=self.device)
         for k, v in terms.items():
@@ -302,6 +354,9 @@ class ZeusWalkEnv(DirectRLEnv):
 
         self._actions[env_ids] = 0.0
         self._prev_actions[env_ids] = 0.0
+        self._targets[env_ids] = self._default_q.expand(self.num_envs, -1)[env_ids]
+        if self._delay_max > 0:
+            self._delay[env_ids] = torch.randint(0, self._delay_max + 1, (len(env_ids),), device=self.device)
         self._resample_commands(env_ids)
 
         q = self.robot.data.default_joint_pos[env_ids].clone()
@@ -312,6 +367,20 @@ class ZeusWalkEnv(DirectRLEnv):
         self.robot.write_root_pose_to_sim(root[:, :7], env_ids)
         self.robot.write_root_velocity_to_sim(root[:, 7:], env_ids)
         self.robot.write_joint_state_to_sim(q, dq, None, env_ids)
+
+        m, nj, c = len(env_ids), len(self._joint_ids), self.cfg
+        if self._fric is not None:
+            self._fric[env_ids] = self._fric_base * sample_uniform(
+                c.friction_scale[0], c.friction_scale[1], (m, nj), device=self.device)
+        if self._pd_rand:
+            kp = self._kp0 * sample_uniform(c.kp_scale[0], c.kp_scale[1], (m, nj), device=self.device)
+            kd = self._kd0 * sample_uniform(c.kd_scale[0], c.kd_scale[1], (m, nj), device=self.device)
+            self.robot.write_joint_stiffness_to_sim(kp, joint_ids=self._joint_ids, env_ids=env_ids)
+            self.robot.write_joint_damping_to_sim(kd, joint_ids=self._joint_ids, env_ids=env_ids)
+        if c.joint_offset:
+            self._q_off[env_ids] = sample_uniform(-c.joint_offset, c.joint_offset, (m, nj), device=self.device)
+        if c.gravity_bias:
+            self._g_bias[env_ids, :2] = sample_uniform(-c.gravity_bias, c.gravity_bias, (m, 2), device=self.device)
 
         if self._spring_ids is not None:   # a new spring for every spring, every episode
             sp, shape = self.cfg.springs, (len(env_ids), len(self._spring_ids))

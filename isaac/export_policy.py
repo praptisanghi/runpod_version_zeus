@@ -35,7 +35,11 @@ def load_settings():
 
 
 def cfg_value(name, default):
-    """Read `name = <literal>` from zeus_env_cfg.py without importing Isaac Lab."""
+    """Read `name = <literal>` from zeus_env_cfg.py without importing Isaac Lab.
+    A robot's REWARDS override (e.g. cmd_vx) wins, as in zeus_env_cfg._w."""
+    rw = getattr(load_settings(), "REWARDS", {})
+    if name in rw:
+        return rw[name]
     txt = open(os.path.join(HERE, "zeus_lab", "zeus_env_cfg.py"), encoding="utf-8").read()
     m = re.search(rf"^\s*{name}\s*=\s*([^#\n]+)", txt, re.M)
     if not m:

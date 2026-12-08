@@ -308,6 +308,7 @@ Command speeds and reward weights: `isaac/zeus_lab/zeus_env_cfg.py`. Train from 
 | any Isaac step says FAILED | `bash isaac/run.sh doctor`, send a screenshot of it and of the failed step |
 | Training runs but it never walks | send the log and a `play.py`/`--video` MP4 |
 | The video shows the legs passing through each other | the simulator has leg-vs-leg collision off; limit the hip roll so the legs can't move inwards (`JOINT_LIMITS`), retrain from scratch. `isaac/render_motion.py` prints `legs closest ... cm` for every recording |
+| `import_isaac_policy.py` (robot side) says `OUTSIDE: board limit` / `FAILED` | the policy was trained with ballpark limits; retrain with the real settings, `LOWER_4DEC.md` section D |
 
 Private repo? Clone with a read-only token:
 `git clone https://<TOKEN>@github.com/praptisanghi/runpod_version_zeus.git zeus-pure-rl`

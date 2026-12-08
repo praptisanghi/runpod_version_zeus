@@ -62,6 +62,7 @@ def main():
     cfg.scene.num_envs = args.num_envs
     cfg.sim.device = agent_cfg.device = args.device
     cfg.cmd_vx = (args.vx, args.vx)
+    cfg.push_vel = 0.0          # no pushes in the verdict (friction, gains, offsets, delay stay on)
     cfg.cmd_vy = (0.0, 0.0)
     cfg.cmd_wz = (0.0, 0.0)
     cfg.standing_prob = 0.0
