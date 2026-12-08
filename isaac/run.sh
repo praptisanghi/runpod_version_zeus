@@ -141,7 +141,14 @@ case "$cmd" in
   watch)
     need_env; need_display
     [ -n "$(latest_ckpt)" ] || { bad "no checkpoint yet: train first"; next train; exit 1; }
-    "$PY" isaac/play.py --num_envs 16 --vx "${1:-0.3}" --seconds "${2:-60}" 2>&1 | grep -E "^\[play\]|Error|Traceback"
+    "$PY" isaac/play.py --num_envs 16 --vx "${1:-0.3}" --seconds "${2:-60}" 2>&1 | tee isaac_watch.log | grep -E "^\[play\]|Error|Traceback"
+    if ! grep -q "WALKING\|not walking" isaac_watch.log; then
+      # the window crashed (GPU rendering, e.g. ECC errors): record without rendering, view it on the PC
+      echo "[zeus] window crashed (this GPU can't render); recording the motion instead"
+      "$PY" isaac/play.py --headless --vx "${1:-0.3}" --record "motion_vx${1:-0.3}.npz" 2>&1 | tee isaac_play.log | grep -E "^\[play\]|Error|Traceback"
+      grep -q "WALKING\|not walking" isaac_play.log || { bad "play FAILED: send isaac_play.log"; exit 1; }
+      ok "motion saved: motion_vx${1:-0.3}.npz"; next "send motion_vx${1:-0.3}.npz   (then on the PC: python isaac/render_motion.py motion_vx${1:-0.3}.npz)"
+    fi
     ;;
   export)
     need_env
