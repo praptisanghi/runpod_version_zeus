@@ -138,8 +138,8 @@ REWARDS = {
     "joint_friction": [15.5, 3.0, 11.0, 1.5, 15.5, 3.0, 11.0, 1.5],
     "friction_scale": (0.5, 1.2),
     # run 2026-12-08 (full friction from step 0) only learned to shuffle (0.03 m/s, feet up 5-10 %):
-    # start with none and reach the measured values at iteration 1500 (of 3000)
-    "friction_ramp_iters": 1500,
+    # start with none and reach the measured values at iteration 1000 (of ITERS=2000)
+    "friction_ramp_iters": 1000,
     "kp_scale": (0.85, 1.15), "kd_scale": (0.8, 1.2),   # as the SB3 policy trained
     "joint_offset": 0.035,     # +-2 deg joint zero error (the recorded walks disagreed by up to 5)
     "gravity_bias": 0.05,      # +-3 deg IMU mount error (the board was loose, 3-9 deg, until 2026-11-28)

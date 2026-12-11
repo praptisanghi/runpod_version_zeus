@@ -72,6 +72,8 @@ def main():
     if resume_path:
         print(f"[train] resuming from {resume_path}")
         runner.load(resume_path)
+        # curricula (friction ramp) count env steps: continue them where the checkpoint stopped
+        env.unwrapped.common_step_counter = runner.current_learning_iteration * agent_cfg.num_steps_per_env
     dump_yaml(os.path.join(log_dir, "params", "env.yaml"), env_cfg)
     dump_yaml(os.path.join(log_dir, "params", "agent.yaml"), agent_cfg)
 
